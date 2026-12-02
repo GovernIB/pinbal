@@ -155,6 +155,8 @@ import java.sql.SQLRecoverableException;
 import java.sql.SQLTransientConnectionException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -4184,10 +4186,32 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
  		else return "altres";
  	}
 
- private String getError254(String message, Locale locale) {
+	private String getError254(String message, Locale locale) {
 		if (message == null) return messageSource.getMessage("consulta.scsp.processar.suberror.buid", null, locale);
 		else if (message.startsWith("El servidor ha devuelto un mensaje SOAP Fault. No se ha aportado la información mínima necesaria para tramitar la petición")) return message.length() > 123 ? message.substring(123) : messageSource.getMessage("consulta.scsp.processar.suberror.sense.informacio", null, locale);
 		else return message;
 	}
 
+	@Override
+	public Map<String, Integer> countConsultaRecobrimentFromUser(String user) {
+		Map<String, Integer> result = new HashMap<String, Integer>();
+
+		LocalDateTime now = LocalDateTime.now();
+		LocalDateTime inicioMinuto = now.withSecond(0).withNano(0);
+		LocalDateTime finMinuto = inicioMinuto.plusMinutes(1).minusNanos(1);
+
+		Integer conteoMinuto = consultaRepository.countByCreatedByCodiAndCreatedDateBetween(user, toDate(inicioMinuto), toDate(finMinuto));
+		result.put("minut", conteoMinuto);
+
+		LocalDateTime inicioDia = now.toLocalDate().atStartOfDay();
+		LocalDateTime finDia = inicioDia.plusDays(1).minusNanos(1);
+
+		Integer conteoDia = consultaRepository.countByCreatedByCodiAndCreatedDateBetween(user, toDate(inicioDia), toDate(finDia));
+		result.put("dia", conteoDia);
+		return result;
+	}
+
+	public static Date toDate(LocalDateTime ldt) {
+		return Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
+	}
 }

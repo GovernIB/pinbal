@@ -24,24 +24,7 @@ import es.caib.pinbal.logic.intf.resourceservice.ProcedimentResourceService;
 import es.caib.pinbal.logic.intf.resourceservice.ServeiBusResourceService;
 import es.caib.pinbal.logic.intf.resourceservice.ServeiResourceService;
 import es.caib.pinbal.logic.intf.resourceservice.UsuariResourceService;
-import es.caib.pinbal.logic.intf.service.AplicacioService;
-import es.caib.pinbal.logic.intf.service.AvisService;
-import es.caib.pinbal.logic.intf.service.ConfigService;
-import es.caib.pinbal.logic.intf.service.ConsultaService;
-import es.caib.pinbal.logic.intf.service.DadesExternesService;
-import es.caib.pinbal.logic.intf.service.EntitatService;
-import es.caib.pinbal.logic.intf.service.EstadisticaService;
-import es.caib.pinbal.logic.intf.service.GestioRestService;
-import es.caib.pinbal.logic.intf.service.HistoricConsultaService;
-import es.caib.pinbal.logic.intf.service.IntegracioAccioService;
-import es.caib.pinbal.logic.intf.service.OrganGestorService;
-import es.caib.pinbal.logic.intf.service.ProcedimentService;
-import es.caib.pinbal.logic.intf.service.PropertyService;
-import es.caib.pinbal.logic.intf.service.RecobrimentService;
-import es.caib.pinbal.logic.intf.service.SalutService;
-import es.caib.pinbal.logic.intf.service.ScspService;
-import es.caib.pinbal.logic.intf.service.ServeiService;
-import es.caib.pinbal.logic.intf.service.UsuariService;
+import es.caib.pinbal.logic.intf.service.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWarDeployment;
 import org.springframework.context.annotation.Bean;
@@ -243,6 +226,10 @@ public class EjbClientConfig {
 		return getLocalEjbFactoyBean(ConfigResourceService.class, true);
 	}
 
+	@Bean
+	public LocalStatelessSessionProxyFactoryBean limitConsultaRecobrimentService() {
+		return getLocalEjbFactoyBean(LimitConsultaRecobrimentService.class, false);
+	}
 
 	private LocalStatelessSessionProxyFactoryBean getLocalEjbFactoyBean(
 		Class<?> serviceClass,

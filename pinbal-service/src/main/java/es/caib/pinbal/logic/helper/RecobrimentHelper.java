@@ -1,16 +1,14 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.helper;
 
-import es.caib.pinbal.logic.intf.dto.ConsultaDto;
+import es.caib.pinbal.logic.intf.dto.*;
 import es.caib.pinbal.logic.intf.dto.ConsultaDto.Consentiment;
 import es.caib.pinbal.logic.intf.dto.ConsultaDto.DocumentTipus;
-import es.caib.pinbal.logic.intf.dto.JustificantDto;
-import es.caib.pinbal.logic.intf.dto.RecobrimentSolicitudDto;
-import es.caib.pinbal.logic.intf.dto.RespostaAtributsDto;
 import es.caib.pinbal.logic.intf.service.ConsultaService;
 import es.caib.pinbal.logic.intf.service.HistoricConsultaService;
+import es.caib.pinbal.logic.intf.service.LimitConsultaRecobrimentService;
 import es.caib.pinbal.logic.intf.service.exception.ConsultaNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ConsultaScspException;
 import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
@@ -45,6 +43,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.MessageSource;
 import org.springframework.context.MessageSourceAware;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.support.CronExpression;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -65,13 +65,16 @@ import javax.xml.transform.stream.StreamResult;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Mètodes comuns per a les consultes al servei de recobriment fetes
  * des del serveis web SOAP i REST.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -85,6 +88,7 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 	private final HistoricConsultaRepository historicConsultaRepository;
 	private final ConsultaService consultaService;
 	private final HistoricConsultaService historicConsultaService;
+	private final LimitConsultaRecobrimentService limitConsultaRecobrimentService;
 	private final ConfigHelper configHelper;
 	private final UsuariRepository usuariRepository;
 
@@ -119,12 +123,57 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 		return gestionatPerAplicacio;
 	}
 
+	private static boolean matchesNow(String cron) {
+		try {
+			CronExpression expression = CronExpression.parse(cron);
+			LocalDateTime now = LocalDateTime.now();
+			LocalDateTime nextExecution = expression.next(now.minusSeconds(1));
+
+			if (nextExecution == null) {
+				return false;
+			}
+
+			// Si la próxima ejecución ocurre dentro del segundo actual
+			Duration diff = Duration.between(now, nextExecution).abs();
+			return diff.getSeconds() == 0;
+		} catch (Exception e) {
+			return false; // Si el cron es inválido
+		}
+	}
+
+	private void checkLimitConsultesRecobreiment() throws ScspException {
+		String horariLaboral = configHelper.getConfig("es.caib.pinbal.horari.laboral", "* * 7-16 * * MON-FRI");
+
+		boolean inHorariLaboral = matchesNow(horariLaboral);
+		String user = SecurityContextHolder.getContext().getAuthentication().getName();
+		LimitConsultaRecobrimentDto limitConsultaRecobrimentDto = limitConsultaRecobrimentService.findByUsuariCodi(user);
+		if (limitConsultaRecobrimentDto == null) limitConsultaRecobrimentDto = new LimitConsultaRecobrimentDto();
+		if (limitConsultaRecobrimentDto.getLimitMinutLaboral() == null) limitConsultaRecobrimentDto.setLimitMinutLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.minut.laboral", "4")));
+		if (limitConsultaRecobrimentDto.getLimitMinutNoLaboral() == null) limitConsultaRecobrimentDto.setLimitMinutNoLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.minut.no.laboral", "8")));
+		if (limitConsultaRecobrimentDto.getLimitDiaLaboral() == null) limitConsultaRecobrimentDto.setLimitDiaLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.dia.laboral", "8000")));
+		if (limitConsultaRecobrimentDto.getLimitDiaNoLaboral() == null) limitConsultaRecobrimentDto.setLimitDiaNoLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.dia.no.laboral", "1000")));
+
+		Integer limitMinut = inHorariLaboral ?limitConsultaRecobrimentDto.getLimitMinutLaboral() : limitConsultaRecobrimentDto.getLimitMinutNoLaboral();
+		Integer limitDia = inHorariLaboral ?limitConsultaRecobrimentDto.getLimitDiaLaboral() : limitConsultaRecobrimentDto.getLimitDiaNoLaboral();
+		Map<String, Integer> count = consultaService.countConsultaRecobrimentFromUser(user);
+
+		if ( limitMinut <= count.get("minut") ) {
+			throw getErrorValidacio(String.valueOf(HttpStatus.BAD_REQUEST.value()), "S'ha superat el nombre máxim d'enviaments per minut ("+limitMinut+")");
+		}
+		if ( limitDia <= count.get("dia") ) {
+			throw getErrorValidacio(String.valueOf(HttpStatus.BAD_REQUEST.value()), "S'ha superat el nombre máxim d'enviaments per dia ("+limitDia+")");
+		}
+	}
+
 	public Respuesta peticionSincrona(Peticion peticion, boolean justificantGestionatPerAplicacio) throws ScspException {
 		String codigoCertificado = peticion.getAtributos().getCodigoCertificado();
 		log.debug("Processant petició síncrona al servei web del recobriment (codCertificado=" + codigoCertificado + ")");
         long startTime = System.currentTimeMillis();
 		List<RecobrimentSolicitudDto> solicituds = validarIObtenirSolicituds(peticion, 1);
 		marcarJustificantGestionatPerAplicacio(solicituds, justificantGestionatPerAplicacio);
+
+		this.checkLimitConsultesRecobreiment();
+
 		try {
 			ConsultaDto consulta = novaConsultaRecobriment(
 					codigoCertificado,
@@ -203,6 +252,9 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 		List<RecobrimentSolicitudDto> solicituds = validarIObtenirSolicituds(peticion, -1);
 		marcarJustificantGestionatPerAplicacio(solicituds, justificantGestionatPerAplicacio);
 		String codigoCertificado = peticion.getAtributos().getCodigoCertificado();
+
+		this.checkLimitConsultesRecobreiment();
+
 		try {
 			ConsultaDto consulta = consultaService.novaConsultaRecobrimentMultiple(
 					codigoCertificado,
@@ -614,7 +666,7 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 					}
 					boolean incloureNs = getPropertyDatosEspecificosIncloureNs();
 					String datosEspecificosProcessat =  datosEspecificosSenseNs.substring(0, "<DatosEspecificos ".length()) +
-							(incloureNs ? xmlns : "") + 
+							(incloureNs ? xmlns : "") +
 							datosEspecificosSenseNs.substring("<DatosEspecificos ".length());
 					transmisionDatos.setDatosEspecificos(
 							stringToElement(datosEspecificosProcessat));

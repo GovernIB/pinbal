@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.intf.service;
 
@@ -40,7 +40,7 @@ import java.util.Map;
 
 /**
  * Declaració dels mètodes per a gestionar les consultes a SCSP.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public interface ConsultaService {
@@ -54,7 +54,7 @@ public interface ConsultaService {
 
 	/**
 	 * Realitza una consulta mitjançant les llibreries SCSP.
-	 * 
+	 *
 	 * @param consulta
 	 *            Dades de la consulta a executar.
 	 * @return la nova consulta creada.
@@ -73,7 +73,7 @@ public interface ConsultaService {
 	 * Realitza una consulta mitjançant les llibreries SCSP. Primera passa
 	 * del procés per fer peticions al recobriment evitant bloquejar connexions
 	 * a l'espera de rebre la resposta SCSP.
-	 * 
+	 *
 	 * @param consulta
 	 *            Dades de la consulta a executar.
 	 * @return la nova consulta creada.
@@ -92,7 +92,7 @@ public interface ConsultaService {
 	 * Realitza una consulta mitjançant les llibreries SCSP. Segona passa
 	 * del procés per fer peticions al recobriment evitant bloquejar connexions
 	 * a l'espera de rebre la resposta SCSP.
-	 * 
+	 *
 	 * @param consulta
 	 *            Dades de la consulta a executar.
 	 * @throws ConsultaNotFoundException
@@ -109,7 +109,7 @@ public interface ConsultaService {
 	 * Realitza una consulta mitjançant les llibreries SCSP. Tercera passa
 	 * del procés per fer peticions al recobriment evitant bloquejar connexions
 	 * a l'espera de rebre la resposta SCSP.
-	 * 
+	 *
 	 * @param consultaId
 	 *            Id de la consulta creada en el primer pas.
 	 * @return la consulta modificada.
@@ -142,7 +142,7 @@ public interface ConsultaService {
 
 	/**
 	 * Realitza una consulta múltiple mitjançant les llibreries SCSP.
-	 * 
+	 *
 	 * @param consulta
 	 *            Dades de la consulta a executar.
 	 * @return la nova consulta creada.
@@ -162,7 +162,7 @@ public interface ConsultaService {
 	/**
 	 * Realitza una consulta mitjançant les llibreries SCSP provinent
 	 * del recobriment.
-	 * 
+	 *
 	 * @param serveiCodi
 	 *            Codi del servei SCSP que es vol consultar.
 	 * @param solicitud
@@ -188,7 +188,7 @@ public interface ConsultaService {
 	 * Realitza una consulta mitjançant les llibreries SCSP provinent del
 	 * recobriment. Primera passa del procés per fer peticions al recobriment
 	 * evitant bloquejar connexions a l'espera de rebre la resposta SCSP.
-	 * 
+	 *
 	 * @param serveiCodi
 	 *            Codi del servei SCSP que es vol consultar.
 	 * @param solicitud
@@ -214,7 +214,7 @@ public interface ConsultaService {
 	 * Realitza una consulta mitjançant les llibreries SCSP provinent del
 	 * recobriment. Segona passa del procés per fer peticions al recobriment
 	 * evitant bloquejar connexions a l'espera de rebre la resposta SCSP.
-	 * 
+	 *
 	 * @param consultaId
 	 *            Id de la consulta creada en el primer pas.
 	 * @param solicitud
@@ -233,7 +233,7 @@ public interface ConsultaService {
 	 * Realitza una consulta mitjançant les llibreries SCSP provinent del
 	 * recobriment. Tercera passa del procésfindByFiltrePaginatPerAdmin per fer peticions al recobriment
 	 * evitant bloquejar connexions a l'espera de rebre la resposta SCSP.
-	 * 
+	 *
 	 * @param consultaId
 	 *            Id de la consulta creada en el primer pas.
 	 * @return la consulta modificada.
@@ -249,7 +249,7 @@ public interface ConsultaService {
 	/**
 	 * Realitza una consulta mitjançant les llibreries SCSP provinent
 	 * del recobriment.
-	 * 
+	 *
 	 * @param serveiCodi
 	 *            Codi del servei SCSP que es vol consultar.
 	 * @param solicituds
@@ -275,7 +275,7 @@ public interface ConsultaService {
 
     /**
 	 * Obté el justificant de la consulta.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @param isAdmin
@@ -293,7 +293,7 @@ public interface ConsultaService {
 
 	/**
 	 * Obté el justificant de la consulta.
-	 * 
+	 *
 	 * @param idpeticion
 	 *            Identificador de la petició SCSP.
 	 * @param idsolicitud
@@ -314,7 +314,7 @@ public interface ConsultaService {
 	/**
 	 * Obté tots els justificants de la consulta múltiple comprimits
 	 * en un arxiu ZIP.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @return l'arxiu amb el document generat.
@@ -330,7 +330,7 @@ public interface ConsultaService {
 	/**
 	 * Obté tots els justificants de la consulta múltiple comprimits
 	 * en un arxiu ZIP.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @return l'arxiu amb el document generat.
@@ -352,7 +352,7 @@ public interface ConsultaService {
 
 	/**
 	 * Torna a intentar la generació i custòdia del justificant.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @param descarregar
@@ -375,7 +375,7 @@ public interface ConsultaService {
 	 * Retorna una pàgina de les consultes simples realitzades donada
 	 * una entitat. Només es retornaran les consultes que l'usuari hagi
 	 * realitzat.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @param filtre
@@ -396,7 +396,7 @@ public interface ConsultaService {
 	 * Retorna una pàgina de les consultes múltiples realitzades donada
 	 * una entitat. Només es retornaran les consultes que l'usuari hagi
 	 * realitzat.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @param filtre
@@ -416,7 +416,7 @@ public interface ConsultaService {
 	/**
 	 * Retorna una pàgina de les consultes realitzades donada una entitat.
 	 * Comprova si l'usuari té accés a l'entitat.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @param filtre
@@ -438,7 +438,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una pàgina de les consultes realitzades donada una entitat.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @param filtre
@@ -458,7 +458,7 @@ public interface ConsultaService {
 	/**
 	 * Retorna una llista de les consultes realitzades donada una entitat
 	 * i el filtre.
-	 * 
+	 *
 	 * @param entitatCodi
 	 *            Atribut id de l'entitat.
 	 * @param dataInici
@@ -482,7 +482,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una pàgina de les consultes realitzades donada una entitat.
-	 * 
+	 *
 	 * @param filtre
 	 *            Filtre de consultes.
 	 * @param pageable
@@ -498,7 +498,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna la informació d'una consulta donat el seu id.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @return la informació de la consulta.
@@ -512,7 +512,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna la informació d'una consulta donat el seu id.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @return la informació de la consulta.
@@ -526,7 +526,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna la informació d'una consulta donat el seu id.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @return la informació de la consulta.
@@ -540,7 +540,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna la informació d'una consulta donat el seu id.
-	 * 
+	 *
 	 * @param id
 	 *            Atribut id de la consulta.
 	 * @return la informació de la consulta.
@@ -554,7 +554,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una llista de consultes filles del pare especificat.
-	 * 
+	 *
 	 * @param pareId
 	 *            Atribut id de la consulta pare.
 	 * @return La llista de consultes amb el pare especificat.
@@ -569,7 +569,7 @@ public interface ConsultaService {
 	/**
 	 * Retorna el nombre de consultes múltiples fetes per l'usuari
 	 * actual que estan en estat processant a dins l'entitat especificada.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @return El nombre de consultes múltiples en procés.
@@ -583,7 +583,7 @@ public interface ConsultaService {
 	/**
 	 * Retorna una estadística d'us dels procediments i serveis
 	 * d'una entitat.
-	 * 
+	 *
 	 * @param filtre
 	 *            Filtre de consultes.
 	 * @return el llistat amb les estadístiques.
@@ -597,7 +597,7 @@ public interface ConsultaService {
 	 * Retorna les estadístiques per a totes les entitats amb consultes fetes i les
 	 * estadístiques globals. Les estadístiques globals es fiquen a la resposta amb
 	 * la clau null.
-	 * 
+	 *
 	 * @param filtre
 	 * @return una taula hash amb les estadístiques organitzades per entitat.
 	 */
@@ -607,7 +607,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna informació sobre la càrrega del sistema.
-	 * 
+	 *
 	 * @return la llista d'informació de càrrega.
 	 */
 	@PreAuthorize("hasRole('PBL_ADMIN') or hasRole('PBL_REPORT')")
@@ -615,7 +615,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una llista d'ids de consultes de l'entitat seleccionades aleatòriament.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @param dataInici
@@ -637,7 +637,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una llista de consultes donada una llista d'ids.
-	 * 
+	 *
 	 * @param entitatId
 	 *            Atribut id de l'entitat.
 	 * @param consultaIds
@@ -655,7 +655,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una llista d'ids de consultes seleccionades aleatòriament.
-	 * 
+	 *
 	 * @param dataInici
 	 *            Data inicial per a seleccionar les consultes.
 	 * @param dataFi
@@ -675,7 +675,7 @@ public interface ConsultaService {
 
 	/**
 	 * Retorna una llista de consultes donada una llista d'ids.
-	 * 
+	 *
 	 * @param consultaIds
 	 *            Ids de les consultes.
 	 * @return el llistat de consultes.
@@ -705,11 +705,11 @@ public interface ConsultaService {
 	public void autoTancarExpedientsPendents();
 
 	/**
-	 * Tasca automàtica per generar al final del dia un petit report 
+	 * Tasca automàtica per generar al final del dia un petit report
 	 * de l'estat de PINBAL, que s'envia per correu als administradors.
 	 */
 	public void autoGenerarEmailReportEstat();
-	
+
 	/**
 	 * Tasca automàtica per a enviar les peticions SCSP pendents.
 	 */
@@ -746,4 +746,5 @@ public interface ConsultaService {
 //	@PreAuthorize("isAuthenticated()")
 	public ArbreRespostaDto generarArbreResposta(Long consultaId) throws Exception;
 
+	Map<String, Integer> countConsultaRecobrimentFromUser(String user);
 }

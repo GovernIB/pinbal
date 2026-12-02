@@ -1,0 +1,113 @@
+databaseChangeLog:
+    - changeSet:
+          id: create-table-pbl-limit-consulta-reobriment
+          author: Limit
+          comment: Afegir límits de peticions de consultes per recobriment
+          changes:
+              - createTable:
+                    tableName: PBL_LIMIT_CONSULTA_REOBRIMENT
+                    columns:
+                        - column:
+                              name: ID
+                              type: NUMBER(19)
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: USUARI_CODI
+                              type: VARCHAR2(64 CHAR)
+                              constraints:
+                                  nullable: false
+                                  unique: true
+                        - column:
+                              name: DESCRIPCIO
+                              type: VARCHAR2(255 CHAR)
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: LIM_MIN_LAB
+                              type: NUMBER
+                        - column:
+                              name: LIM_MIN_NOLAB
+                              type: NUMBER
+                        - column:
+                              name: LIM_DIA_LAB
+                              type: NUMBER
+                        - column:
+                              name: LIM_DIA_NOLAB
+                              type: NUMBER
+
+    - changeSet:
+          id: add-pk-pbl-limit-consulta-reobriment
+          author: sglesias
+          changes:
+              - addPrimaryKey:
+                    tableName: PBL_LIMIT_CONSULTA_REOBRIMENT
+                    columnNames: ID
+                    constraintName: PBL_LIMIT_REOBRIMENT_PK
+
+    - changeSet:
+          id: insert-config-limit-consulta-reobriment
+          author: sglesias
+          changes:
+              - insert:
+                    tableName: PBL_CONFIG_GROUP
+                    columns:
+                        - column: { name: CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: PARENT_CODE, value: GENERAL }
+                        - column: { name: POSITION, valueNumeric: 6 }
+                        - column: { name: DESCRIPTION_KEY, value: propietat.grup.limit }
+
+              - insert:
+                    tableName: PBL_CONFIG
+                    columns:
+                        - column: { name: KEY, value: es.caib.pinbal.horari.laboral }
+                        - column: { name: VALUE, value: "* * 7-16 * * MON-FRI" }
+                        - column: { name: DESCRIPTION_KEY, value: propietat.horari.laboral }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: POSITION, valueNumeric: 1 }
+                        - column: { name: SOURCE_PROPERTY, value: FILE }
+                        - column: { name: TYPE_CODE, value: CRON }
+
+              - insert:
+                    tableName: PBL_CONFIG
+                    columns:
+                        - column: { name: KEY, value: es.caib.pinbal.limit.minut.laboral }
+                        - column: { name: VALUE, value: "4" }
+                        - column: { name: DESCRIPTION_KEY, value: propietat.limit.minut.laboral }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: POSITION, valueNumeric: 2 }
+                        - column: { name: SOURCE_PROPERTY, value: FILE }
+                        - column: { name: TYPE_CODE, value: INT }
+
+              - insert:
+                    tableName: PBL_CONFIG
+                    columns:
+                        - column: { name: KEY, value: es.caib.pinbal.limit.minut.no.laboral }
+                        - column: { name: VALUE, value: "8" }
+                        - column: { name: DESCRIPTION_KEY, value: propietat.limit.minut.no.laboral }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: POSITION, valueNumeric: 3 }
+                        - column: { name: SOURCE_PROPERTY, value: FILE }
+                        - column: { name: TYPE_CODE, value: INT }
+
+              - insert:
+                    tableName: PBL_CONFIG
+                    columns:
+                        - column: { name: KEY, value: es.caib.pinbal.limit.dia.laboral }
+                        - column: { name: VALUE, value: "8000" }
+                        - column: { name: DESCRIPTION_KEY, value: propietat.limit.dia.laboral }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: POSITION, valueNumeric: 4 }
+                        - column: { name: SOURCE_PROPERTY, value: FILE }
+                        - column: { name: TYPE_CODE, value: INT }
+
+              - insert:
+                    tableName: PBL_CONFIG
+                    columns:
+                        - column: { name: KEY, value: es.caib.pinbal.limit.dia.no.laboral }
+                        - column: { name: VALUE, value: "10000" }
+                        - column: { name: DESCRIPTION_KEY, value: propietat.limit.dia.no.laboral }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: POSITION, valueNumeric: 5 }
+                        - column: { name: SOURCE_PROPERTY, value: FILE }
+                        - column: { name: TYPE_CODE, value: INT }

@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.persist.repository;
 
@@ -22,9 +22,9 @@ import java.util.List;
 
 /**
  * Especifica els mètodes que s'han d'emprar per obtenir i modificar la
- * informació relativa a una consulta SCSP que està emmagatzemada a dins 
+ * informació relativa a una consulta SCSP que està emmagatzemada a dins
  * la base de dades.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
@@ -229,7 +229,7 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 	public List<Consulta> findByEstatAndMultipleAndConsentimentNotNullOrderByIdAsc(
 			EstatTipus estat,
 			boolean multiple);
-	
+
 	public List<Consulta> findByEstatAndMultipleAndProcedimentServeiAndConsentimentNotNullOrderByIdAsc(
 			EstatTipus estat,
 			boolean multiple,
@@ -260,7 +260,7 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 	public long countByEstatAndCreatedByAndMultipleTrue(
 			@Param("estat") EstatTipus estat,
 			@Param("createdBy") Usuari createdBy);
-	
+
 	@Query(	"select " +
 			"    c.entitat.id, " +
 			"    c.procediment.id, " +
@@ -357,6 +357,7 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 	@Query(value = "UPDATE PBL_CONSULTA SET LASTMODIFIEDBY_CODI = :codiNou WHERE LASTMODIFIEDBY_CODI = :codiAntic", nativeQuery = true)
 	int updateLastModifiedByCodi(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
 
+	Integer countByCreatedByCodiAndCreatedDateBetween(String createdByCodi, Date createdDateAfter, Date createdDateBefore);
 
 //	@Modifying
 //	@Query(value = "UPDATE PBL_CONSULTA SET CREATEDBY_CODI = :codiNou " +
