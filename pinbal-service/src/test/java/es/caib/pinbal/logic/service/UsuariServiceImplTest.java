@@ -423,7 +423,7 @@ public class UsuariServiceImplTest {
         UsuariDto result = usuariService.updateUsuariActual(dto, true);
 
         assertNotNull(result);
-        verify(usuari).updateValorsPerDefecte("ca", 1L, "SV1", 2L, "Dept", "Fin", 20);
+        verify(usuari).updateValorsPerDefecte("ca", null, 1L, "SV1", 2L, "Dept", "Fin", 20);
     }
 
     @Test
@@ -444,7 +444,7 @@ public class UsuariServiceImplTest {
         UsuariDto result = usuariService.updateUsuariActual(dto, false);
 
         assertNotNull(result);
-        verify(usuari).updateValorsPerDefecte("es", 3L, "SV2", "Dept2", "Fin2", null);
+        verify(usuari).updateValorsPerDefecte("es", null, 3L, "SV2", "Dept2", "Fin2", null);
     }
 
     // ---- findEntitatUsuariById ----

@@ -1,8 +1,9 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.back.command;
 
+import es.caib.pinbal.back.validation.EmailValid;
 import es.caib.pinbal.logic.intf.dto.NumElementsPaginaEnum;
 import es.caib.pinbal.logic.intf.dto.UsuariDto;
 import es.caib.pinbal.back.helper.ConversioTipusHelper;
@@ -17,7 +18,7 @@ import java.io.Serializable;
 
 /**
  * Informació d'un usuari.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Data
@@ -30,6 +31,8 @@ public class UsuariCommand implements Serializable {
 	private String nom;
 	private String nif;
 	private String email;
+	@EmailValid
+	private String emailAlternatiu;
 	private String[] rols;
 	private String idioma;
 	private Long procedimentId;

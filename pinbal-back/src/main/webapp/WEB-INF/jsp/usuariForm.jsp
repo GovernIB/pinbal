@@ -74,6 +74,7 @@
 				<pbl:inputText name="nom" textKey="usuari.form.camp.nom" labelSize="2" disabled="true"/>
 				<pbl:inputText name="nif" textKey="usuari.form.camp.nif" labelSize="2" disabled="true"/>
 				<pbl:inputText name="email" textKey="usuari.form.camp.email" labelSize="2" disabled="true"/>
+				<pbl:inputText name="emailAlternatiu" textKey="usuari.form.camp.email.alternatiu" labelSize="2"/>
 				<pbl:inputSelect name="rols" textKey="usuari.form.camp.rols" optionItems="${usuariCommand.rols}" labelSize="2" disabled="true"/>
 				<pbl:inputSelect name="idioma" optionItems="${idiomaEnumOptions}" textKey="usuari.form.camp.idioma" optionValueAttribute="value" optionTextKeyAttribute="text" labelSize="2" disabled="false"/>
 			</div>

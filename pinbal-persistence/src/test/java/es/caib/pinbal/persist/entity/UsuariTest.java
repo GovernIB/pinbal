@@ -75,7 +75,7 @@ public class UsuariTest {
     public void testUpdateValorsPerDefecte_SenseEntitat() {
         Usuari usuari = Usuari.getBuilderInicialitzat("CODI1", "Joan Petit", "12345678A").build();
 
-        usuari.updateValorsPerDefecte("ca", 1L, "SERVEI1", "Departament", "Finalitat", 20);
+        usuari.updateValorsPerDefecte("ca", null, 1L, "SERVEI1", "Departament", "Finalitat", 20);
 
         assertEquals("ca", usuari.getIdioma());
         assertEquals(1L, usuari.getProcedimentId());
@@ -89,7 +89,7 @@ public class UsuariTest {
     public void testUpdateValorsPerDefecte_AmbEntitat() {
         Usuari usuari = Usuari.getBuilderInicialitzat("CODI1", "Joan Petit", "12345678A").build();
 
-        usuari.updateValorsPerDefecte("ca", 1L, "SERVEI1", 2L, "Departament", "Finalitat", 20);
+        usuari.updateValorsPerDefecte("ca", null, 1L, "SERVEI1", 2L, "Departament", "Finalitat", 20);
 
         assertEquals("ca", usuari.getIdioma());
         assertEquals(1L, usuari.getProcedimentId());

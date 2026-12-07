@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.persist.entity;
 
@@ -18,7 +18,7 @@ import java.util.Set;
  * Classe de model de dades que conté la informació d'un usuari. L'única
  * utilitat d'aquesta classe és permetre emprar el mecanisme d'auditoria
  * de Spring-Data.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Getter
@@ -41,10 +41,13 @@ public class Usuari implements Serializable {
 
 	@Column(name = "inicialitzat")
 	private boolean inicialitzat = false;
-	
+
 	@Column(name = "email", length = 200)
 	private String email;
-	
+
+	@Column(name = "email_alternatiu", length = 200)
+	private String emailAlternatiu;
+
 	@Column(name="idioma", length = 2)
 	private String idioma;
 
@@ -96,11 +99,9 @@ public class Usuari implements Serializable {
 	@Version
 	private long version = 0;
 
-
-
 	/**
 	 * Obté el Builder per a crear objectes de tipus Usuari inicialitzats.
-	 * 
+	 *
 	 * @param codi
 	 *            El codi de l'usuari.
 	 * @param nom
@@ -122,7 +123,7 @@ public class Usuari implements Serializable {
 	/**
 	 * Obté el Builder per a crear objectes de tipus Usuari sense
 	 * inicialitzar disposant del codi.
-	 * 
+	 *
 	 * @param codi
 	 *            El codi de l'usuari.
 	 * @return Una nova instància del Builder.
@@ -137,7 +138,7 @@ public class Usuari implements Serializable {
 	/**
 	 * Obté el Builder per a crear objectes de tipus Usuari sense
 	 * inicialitzar disposant del NIF.
-	 * 
+	 *
 	 * @param nif
 	 *            El nif de l'usuari.
 	 * @return Una nova instància del Builder.
@@ -164,7 +165,7 @@ public class Usuari implements Serializable {
 		this.nif = nif;
 		this.inicialitzat = true;
 	}
-	
+
 	public void updateEmail(String email) {
 		this.email = email;
 	}
@@ -178,6 +179,7 @@ public class Usuari implements Serializable {
 
 	public void updateValorsPerDefecte(
 			String idioma,
+			String emailAlternatiu,
 			Long procedimentId,
 			String serveiCodi,
 			String departament,
@@ -185,6 +187,7 @@ public class Usuari implements Serializable {
 			Integer numElementsPagina) {
 
 		this.idioma = idioma;
+		this.emailAlternatiu = emailAlternatiu;
 		this.procedimentId = procedimentId;
         this.serveiCodi = serveiCodi;
         this.departament = departament;
@@ -193,6 +196,7 @@ public class Usuari implements Serializable {
 	}
 	public void updateValorsPerDefecte(
 			String idioma,
+			String emailAlternatiu,
 			Long procedimentId,
 			String serveiCodi,
 			Long entitatId,
@@ -201,6 +205,7 @@ public class Usuari implements Serializable {
 			Integer numElementsPagina) {
 
 		this.idioma = idioma;
+		this.emailAlternatiu = emailAlternatiu;
 		this.procedimentId = procedimentId;
 		this.serveiCodi = serveiCodi;
 		this.entitatId = entitatId;
@@ -234,7 +239,7 @@ public class Usuari implements Serializable {
 
 		/**
 		 * Crea una nova instància del Builder.
-		 * 
+		 *
 		 * @param codi
 		 *            El codi de l'usuari.
 		 * @param nom
@@ -258,7 +263,7 @@ public class Usuari implements Serializable {
 
 		/**
 		 * Construeix el nou objecte de tipus Usuari.
-		 * 
+		 *
 		 * @return L'objecte de tipus Usuari creat.
 		 */
 		public Usuari build() {

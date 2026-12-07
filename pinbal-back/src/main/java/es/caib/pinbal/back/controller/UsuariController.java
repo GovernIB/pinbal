@@ -43,7 +43,7 @@ import static es.caib.pinbal.back.controller.UsuariController.ResultatEstatEnum.
 
 /**
  * Controlador per al manteniment de usuaris.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -81,12 +81,18 @@ public class UsuariController extends BaseController{
 			@Valid UsuariCommand command,
 			BindingResult bindingResult,
 			Model model) {
+		UsuariDto usuari = usuariService.getUsuariActual();
 		if (bindingResult.hasErrors()) {
+			UsuariCommand c = UsuariCommand.asCommand(usuari);
+			command.setNom(c.getNom());
+			command.setNif(c.getNif());
+			command.setEmail(c.getEmail());
+			command.setRols(c.getRols());
+			model.addAttribute(command);
 			emplenaModel(request, model, command.getEntitatId());
 			return "usuariForm";
 		}
 		boolean updateEntitat = false;
-		UsuariDto usuari = usuariService.getUsuariActual();
 		if (RolHelper.isRolActualAdministrador(request) || RolHelper.isRolActualSuperauditor(request) || usuari.isHasMultiplesEntitats()) {
 			updateEntitat = true;
 		} else {

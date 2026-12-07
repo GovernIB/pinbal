@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.service;
 
@@ -61,7 +61,7 @@ import java.util.Set;
 
 /**
  * Implementació dels mètodes per al manteniment de la taula d'usuaris.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -149,7 +149,7 @@ public class UsuariServiceImpl implements UsuariService {
 				EntitatUsuariDto.class,
 				pageable);
 	}
-	
+
 	@Transactional(readOnly = true)
 	@Override
 	public UsuariDto getDades() {
@@ -179,7 +179,7 @@ public class UsuariServiceImpl implements UsuariService {
 		if (usuari == null) {
 			return null;
 		}
-		if (usuari.getEmail() == null || usuari.getEmail().isEmpty()) {
+		if ((usuari.getEmail() == null || usuari.getEmail().isEmpty()) && (usuari.getEmailAlternatiu() == null || usuari.getEmailAlternatiu().isEmpty())) {
 			try {
 				DadesUsuari dadesUsuari = pluginHelper.dadesUsuariConsultarAmbUsuariCodi(auth.getName());
 				usuari.updateEmail(dadesUsuari.getEmail());
@@ -217,6 +217,7 @@ public class UsuariServiceImpl implements UsuariService {
 		if (updateEntitat) {
 			usuari.updateValorsPerDefecte(
 					dto.getIdioma(),
+					dto.getEmailAlternatiu(),
 					dto.getProcedimentId(),
 					dto.getServeiCodi(),
 					dto.getEntitatId(),
@@ -226,6 +227,7 @@ public class UsuariServiceImpl implements UsuariService {
 		} else {
 			usuari.updateValorsPerDefecte(
 					dto.getIdioma(),
+					dto.getEmailAlternatiu(),
 					dto.getProcedimentId(),
 					dto.getServeiCodi(),
 					dto.getDepartament(),
@@ -558,6 +560,7 @@ public class UsuariServiceImpl implements UsuariService {
 		usuariNou.updateEmail(email);
 		usuariNou.updateValorsPerDefecte(
 				idioma,
+				null,
 				usuariAntic.getProcedimentId(),
 				usuariAntic.getServeiCodi(),
 				usuariAntic.getEntitatId(),
@@ -576,6 +579,7 @@ public class UsuariServiceImpl implements UsuariService {
 		usuariNou.updateEmail(usuariAntic.getEmail());
 		usuariNou.updateValorsPerDefecte(
 				usuariAntic.getIdioma(),
+				null,
 				usuariAntic.getProcedimentId(),
 				usuariAntic.getServeiCodi(),
 				usuariAntic.getEntitatId(),
