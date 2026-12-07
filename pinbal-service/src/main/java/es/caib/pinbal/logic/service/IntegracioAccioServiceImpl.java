@@ -77,17 +77,17 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 						integracioAccio.getExcepcioStacktrace()).build());
 		for (IntegracioAccioParamDto paramDto : integracioAccio.getParametres()) {
 			IntegracioAccioParamEntity paramEntity = IntegracioAccioParamEntity.getBuilder(
-							entity, 
-							paramDto.getNom(), 
+							entity,
+							paramDto.getNom(),
 							paramDto.getDescripcio()).build();
-			paramEntity = integracioAccioParamRepository.save(paramEntity); 
+			paramEntity = integracioAccioParamRepository.save(paramEntity);
 			entity.getParametres().add(paramEntity);
 		}
 		return dtoMappingHelper.convertir(
 				entity,
 				IntegracioAccioDto.class);
 	}
-	
+
 	@Transactional(readOnly = true)
 	@Override
 	public PaginaDto<IntegracioAccioDto> findPaginat(PaginacioAmbOrdreDto paginacioParams, IntegracioFiltreDto integracioFiltreDto/*String codiMonitor*/) {
@@ -106,6 +106,7 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		String codiMonitor = integracioFiltreDto.getCodi();
 		String descripcio = integracioFiltreDto.getDescripcio();
 		String idPeticio = integracioFiltreDto.getIdPeticio();
+		String codiUsuari = integracioFiltreDto.getCodiUsuari();
 		IntegracioAccioEstatEnumDto estat = integracioFiltreDto.getEstat();
 		IntegracioAccioTipusEnumDto tipus = integracioFiltreDto.getTipus();
 		PaginaDto<IntegracioAccioDto> resposta;
@@ -113,21 +114,23 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 				integracioAccioRepository.findByFiltrePaginat(
 						codiMonitor,
 						isDataNula,
-						data, 
-						dataFi, 
+						data,
+						dataFi,
 						descripcio == null || descripcio.isEmpty(),
-						descripcio != null && !descripcio.isEmpty() ? descripcio : "",						
-						estat == null, 
+						descripcio != null && !descripcio.isEmpty() ? descripcio : "",
+						estat == null,
 						estat != null ? estat : IntegracioAccioEstatEnumDto.OK,
-						tipus == null, 
-						tipus != null ? tipus : null, 
+						tipus == null,
+						tipus,
 						idPeticio == null || idPeticio.isEmpty(),
-						idPeticio != null && !idPeticio.isEmpty() ? idPeticio : "",	
+						idPeticio != null && !idPeticio.isEmpty() ? idPeticio : "",
+						codiUsuari == null || codiUsuari.isEmpty(),
+						codiUsuari,
 						paginacioHelper.toSpringDataPageable(paginacioParams)),
-				IntegracioAccioDto.class);	
+				IntegracioAccioDto.class);
 		return resposta;
 	}
-	
+
 	@Transactional
 	@Override
 	public int delete(String codi) {
@@ -143,7 +146,7 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		}
 		return n;
 	}
-	
+
 	@Transactional
 	@Override
 	public int deleteAll() {
@@ -154,10 +157,10 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		integracioAccioParamRepository.deleteAll();
 		// Entrades
 		integracioAccioRepository.deleteAll();
-		return n;		
+		return n;
 	}
-	
-	
+
+
 	@Override
 	public int esborrarDadesAntigues(Date data) {
 		logger.trace("Esborrant dades del monitor d'integració anteriors a : " + data);
@@ -170,7 +173,7 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		}
 		return total;
 	}
-	
+
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	@Override
 	public void esborrarDadesAntigesMonitorIntegracio() {
@@ -224,24 +227,24 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 			logger.error("Error en la tasca d'esborrar dades antigues del monitor d'integracions", e);
 		}
 	}
-	
+
 	@Transactional(readOnly = true)
 	@Override
 	public Map<String, Integer> countErrors(int numeroHores) {
 		DateTime date = new DateTime();
 		long dataInici = date.getMillis() - (numeroHores * 60*60*1000);
 		DateTime dataIniciDate = new DateTime(dataInici);
-		
+
 		Map<String, Integer> errors = new HashMap<String, Integer>();
 		List<Object[]> resultats = integracioAccioRepository.countErrorsGroupByCodi(dataIniciDate.toDate());
 		for (Object[] resultat : resultats) {
 			errors.put(
-					(String) resultat[0], 
+					(String) resultat[0],
 					((Long) resultat[1]).intValue());
 		}
 		return errors;
 	}
-	
+
 	@Override
 	public List<IntegracioDto> integracioFindAll() {
 		logger.trace("Consultant les integracions");

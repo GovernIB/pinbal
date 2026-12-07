@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.intf.dto;
 
@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Acció realitzada sobre una integració.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Getter
@@ -22,7 +22,7 @@ import java.util.List;
 public class IntegracioAccioDto extends AbstractIdentificable<Long> implements Serializable {
 
 	private Long id;
-	private String idPeticio;	
+	private String idPeticio;
 	private Date data;
 	private String descripcio;
 	private List<IntegracioAccioParamDto> parametres = new ArrayList<IntegracioAccioParamDto>();
@@ -34,6 +34,7 @@ public class IntegracioAccioDto extends AbstractIdentificable<Long> implements S
 	private String errorDescripcio;
 	private String excepcioMessage;
 	private String excepcioStacktrace;
+	private String codiUsuari;
 
 	public boolean isEstatOk(){
 		return estat == IntegracioAccioEstatEnumDto.OK;

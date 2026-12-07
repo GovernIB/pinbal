@@ -9,22 +9,23 @@ import java.util.Date;
 
 /**
  * Objecte DTO amb informació per filtrar el llistat de consultes.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Getter @Setter
 @ToString
 public class IntegracioFiltreDto implements Serializable {
-	
+
 	private String codi;
 	private Date data;
-	private String descripcio;	
-	private String idPeticio;	
+	private String descripcio;
+	private String idPeticio;
 	private IntegracioAccioTipusEnumDto tipus;
 	private IntegracioAccioEstatEnumDto estat;
 	@ToString.Exclude
-	private EntitatDto entitat;	
-	
+	private EntitatDto entitat;
+	private String codiUsuari;
+
 	@ToString.Include(name = "entitat.id")
 	private Long entitatId() {
 		return entitat != null ? entitat.getId() : null;

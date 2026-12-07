@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.persist.repository;
 
@@ -18,11 +18,11 @@ import java.util.List;
 
 /**
  * Definició dels mètodes necessaris per a gestionar un monitor d'integració
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccioEntity, Long> {
-	
+
 	@Query( " from IntegracioAccioEntity mon " +
 			"where lower(mon.codi) like lower(:codiMonitor) " +
 			"  and (:isDataNula = true or mon.data between :data and :dataFi) " +
@@ -30,62 +30,65 @@ public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccio
 			"  and (:isNullEstat = true or mon.estat like :estat) " +
 			"  and (:isNullTipus = true or mon.tipus like :tipus) " +
 			"  and (:isNullPeticio = true or lower(mon.idPeticio) like lower('%'||:idPeticio||'%')) " +
+			"  and (:isNullCodiUsuari = true or lower(mon.createdBy.codi) like lower('%'||:codiUsuari||'%')) " +
 			"order by mon.id desc")
 	Page<IntegracioAccioEntity> findByFiltrePaginat(
-			@Param("codiMonitor") String codiMonitor, 
-			@Param("isDataNula") boolean isDataNula, 
-			@Param("data") Date data, 
-			@Param("dataFi") Date dataFi, 
-			@Param("isNullDescripcio") boolean isNullDescripcio, 
-			@Param("descripcio") String descripcio,		
-			@Param("isNullEstat") boolean isNullEstat, 
+			@Param("codiMonitor") String codiMonitor,
+			@Param("isDataNula") boolean isDataNula,
+			@Param("data") Date data,
+			@Param("dataFi") Date dataFi,
+			@Param("isNullDescripcio") boolean isNullDescripcio,
+			@Param("descripcio") String descripcio,
+			@Param("isNullEstat") boolean isNullEstat,
 			@Param("estat") IntegracioAccioEstatEnumDto estat,
-			@Param("isNullTipus") boolean isNullTipus, 
+			@Param("isNullTipus") boolean isNullTipus,
 			@Param("tipus") IntegracioAccioTipusEnumDto tipus,
-			@Param("isNullPeticio") boolean isNullPeticio, 
-			@Param("idPeticio") String idPeticio,		
+			@Param("isNullPeticio") boolean isNullPeticio,
+			@Param("idPeticio") String idPeticio,
+			@Param("isNullCodiUsuari") boolean isNullCodiUsuari,
+			@Param("codiUsuari") String codiUsuari,
 			Pageable pageable);
-	
+
 	@Query( "select count(mon) " +
-			"from " + 
-			"IntegracioAccioEntity mon " +  
-			"where " + 
+			"from " +
+			"IntegracioAccioEntity mon " +
+			"where " +
 			"lower(mon.codi) like lower(:codi)")
 	public Integer countByCodi(
 			@Param("codi") String codi);
-	
+
 	@Query( "select count(mon) " +
-			"from " + 
-			"IntegracioAccioEntity mon "  
+			"from " +
+			"IntegracioAccioEntity mon "
 			)
 	public Integer countAll();
-	
+
 	/** Esborra les dades filtrant pel codi */
 	@Modifying
 	@Query("delete from IntegracioAccioEntity mon " +
 			"where mon.codi = :codi")
 	public void deleteByCodiMonitor(
 			@Param("codi") String codi);
-	
+
 	/** Esborra totes les dades */
 	@Modifying
 	@Query("delete from IntegracioAccioEntity mon ")
 	public void deleteAll();
-	
+
 	@Query(	"select mon.codi, count(mon)" +
 			"from IntegracioAccioEntity mon " +
-			"where mon.estat = 'ERROR' " + 
-			"and mon.data >= :dataInici " + 
+			"where mon.estat = 'ERROR' " +
+			"and mon.data >= :dataInici " +
 			"group by mon.codi ")
 	public List<Object[]> countErrorsGroupByCodi(
 			@Param("dataInici") Date dataInici);
-	
-	@Query(	" 	select count(mon) " + 
+
+	@Query(	" 	select count(mon) " +
 			"	from IntegracioAccioEntity mon " +
 			"	where mon.data < :data ")
 	public Integer countMonitorByDataBefore(
 			@Param("data") Date data);
-	
+
 	/** Esborra les dades anteriors a la data passada per paràmetre. */
 	@Modifying
 	@Query(	"delete from IntegracioAccioEntity mon " +
