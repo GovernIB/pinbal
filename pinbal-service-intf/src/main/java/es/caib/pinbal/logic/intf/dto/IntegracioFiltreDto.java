@@ -17,7 +17,8 @@ import java.util.Date;
 public class IntegracioFiltreDto implements Serializable {
 
 	private String codi;
-	private Date data;
+	private Date dataInici;
+	private Date dataFi;
 	private String descripcio;
 	private String idPeticio;
 	private IntegracioAccioTipusEnumDto tipus;

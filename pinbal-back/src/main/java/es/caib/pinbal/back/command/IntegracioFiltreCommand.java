@@ -27,7 +27,8 @@ import java.util.Date;
 public class IntegracioFiltreCommand {
 
 	private String codi;
-	private Date data;
+	private Date dataInici;
+	private Date dataFi;
 	private String descripcio;
 	private String idPeticio;
 	private IntegracioAccioTipusEnumDto tipus;

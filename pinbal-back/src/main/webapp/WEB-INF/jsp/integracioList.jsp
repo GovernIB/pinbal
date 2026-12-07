@@ -157,7 +157,10 @@ function formatarTipus(tipus) {
 
 		<div class="row">
 			<div class="col-md-3">
-				<pbl:inputDate name="data" inline="true" placeholderKey="integracio.list.filtre.data"/>
+				<pbl:inputDate name="dataInici" inline="true" placeholderKey="integracio.list.filtre.dataInici"/>
+			</div>
+			<div class="col-md-3">
+				<pbl:inputDate name="dataFi" inline="true" placeholderKey="integracio.list.filtre.dataFi"/>
 			</div>
 			<div class="col-md-3">
 				<pbl:inputText name="descripcio" inline="true" placeholderKey="integracio.list.filtre.descripcio"/>

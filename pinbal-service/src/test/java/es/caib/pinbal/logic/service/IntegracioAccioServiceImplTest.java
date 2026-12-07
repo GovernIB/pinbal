@@ -105,7 +105,7 @@ public class IntegracioAccioServiceImplTest {
         Page<IntegracioAccioEntity> page = new PageImpl<>(Collections.emptyList());
         when(paginacioHelper.toSpringDataPageable(any(PaginacioAmbOrdreDto.class))).thenReturn(mock(Pageable.class));
         when(integracioAccioRepository.findByFiltrePaginat(
-                anyString(), anyBoolean(), any(), any(), anyBoolean(), anyString(), anyBoolean(), any(), anyBoolean(), any(),
+                anyString(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), anyString(), anyBoolean(), any(), anyBoolean(), any(),
                 anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), anyString(), any()))
                 .thenReturn(page);
         PaginaDto<IntegracioAccioDto> pageDto = new PaginaDto<>();

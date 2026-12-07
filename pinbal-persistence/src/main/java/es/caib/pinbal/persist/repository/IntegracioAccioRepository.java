@@ -25,7 +25,8 @@ public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccio
 
 	@Query( " from IntegracioAccioEntity mon " +
 			"where lower(mon.codi) like lower(:codiMonitor) " +
-			"  and (:isDataNula = true or mon.data between :data and :dataFi) " +
+			"  and (:isDataIniciNull = true or mon.data >= :dataInici) " +
+			"  and (:isDataFiNull = true or mon.data < :dataFi) " +
 			"  and (:isNullDescripcio = true or lower(mon.descripcio) like lower('%'||:descripcio||'%')) " +
 			"  and (:isNullEstat = true or mon.estat like :estat) " +
 			"  and (:isNullTipus = true or mon.tipus like :tipus) " +
@@ -35,8 +36,9 @@ public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccio
 			"order by mon.id desc")
 	Page<IntegracioAccioEntity> findByFiltrePaginat(
 			@Param("codiMonitor") String codiMonitor,
-			@Param("isDataNula") boolean isDataNula,
-			@Param("data") Date data,
+			@Param("isDataIniciNull") boolean isDataIniciNull,
+			@Param("dataInici") Date dataInici,
+			@Param("isDataFiNull") boolean isDataFiNull,
 			@Param("dataFi") Date dataFi,
 			@Param("isNullDescripcio") boolean isNullDescripcio,
 			@Param("descripcio") String descripcio,

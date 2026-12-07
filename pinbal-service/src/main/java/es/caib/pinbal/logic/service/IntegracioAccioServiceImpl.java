@@ -20,6 +20,7 @@ import es.caib.pinbal.persist.repository.IntegracioAccioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,16 +94,10 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 	public PaginaDto<IntegracioAccioDto> findPaginat(PaginacioAmbOrdreDto paginacioParams, IntegracioFiltreDto integracioFiltreDto/*String codiMonitor*/) {
 		logger.debug("Consulta de totes les monitorIntegracios paginades (" +
 				"paginacioParams=" + paginacioParams + ")");
-		boolean isDataNula = integracioFiltreDto.getData() == null;
-		Calendar c = new GregorianCalendar();
-		Date data = integracioFiltreDto.getData();
-		Date dataFi = new Date();
-		if (data != null) {
-			c.setTime(data);
-			data = c.getTime();
-			c.add(Calendar.DAY_OF_YEAR, 1);
-			dataFi = c.getTime();
-		}
+		Date dataInici = integracioFiltreDto.getDataInici();
+		Date dataFi = integracioFiltreDto.getDataFi()!=null ? DateUtils.addDays(integracioFiltreDto.getDataFi(), 1) :null;
+		boolean isDataIniciNull = dataInici == null;
+		boolean isDataFiNull = dataFi == null;
 		String codiMonitor = integracioFiltreDto.getCodi();
 		String descripcio = integracioFiltreDto.getDescripcio();
 		String idPeticio = integracioFiltreDto.getIdPeticio();
@@ -114,8 +109,9 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		resposta = paginacioHelper.toPaginaDto(
 				integracioAccioRepository.findByFiltrePaginat(
 						codiMonitor,
-						isDataNula,
-						data,
+						isDataIniciNull,
+						dataInici,
+						isDataFiNull,
 						dataFi,
 						descripcio == null || descripcio.isEmpty(),
 						descripcio != null && !descripcio.isEmpty() ? descripcio : "",
