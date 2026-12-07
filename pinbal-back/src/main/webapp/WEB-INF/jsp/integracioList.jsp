@@ -63,11 +63,11 @@ $(document).ready(function() {
 				render: $.fn.dataTable.render.moment('YYYY-MM-DDTHH:mm:ss.SSSZ', 'DD/MM/YYYY HH:mm:ss', 'es' )
 			},
 			{
-	            targets: [3, 4, 5, 6],
+	            targets: [3, 4, 5, 6, 7],
 				orderable: false
 	        },
 			{
-				targets: [7],
+				targets: [8],
 				orderable: false,
 				render: function (data, type, row, meta) {
 						var template = $('#template-temps-resposta').html();
@@ -75,12 +75,12 @@ $(document).ready(function() {
 				}
 			},
 			{
-				targets: [8],
+				targets: [9],
 				orderable: false,
 				visible: false
 			},
 			{
-				targets: [9],
+				targets: [10],
 				orderable: false,
 				render: function (data, type, row, meta) {
 						var template = $('#template-estat').html();
@@ -88,7 +88,7 @@ $(document).ready(function() {
 				}
 			},
 			{
-				targets: [10],
+				targets: [11],
 				orderable: false,
 				width: "1%",
 				render: function (data, type, row, meta) {
@@ -186,6 +186,17 @@ function formatarTipus(tipus) {
 					formatSelection="formatarEstat"/>
 			</div>
 			<div class="col-md-3"><pbl:inputText name="codiUsuari" inline="true" placeholderKey="integracio.list.filtre.usuari"/></div>
+			<div class="col-md-3">
+				<pbl:inputSelect
+					name="codiEntitat"
+					netejar="true"
+					optionItems="${entitats}"
+					optionValueAttribute="codi"
+					optionTextAttribute="nom"
+					placeholderKey="integracio.list.filtre.entitat"
+					emptyOption="true"
+					inline="true"/>
+			</div>
 			<div class="col-md-4 pull-right">
 				<div class="pull-right">
 					<button id="netejarFiltre" type="submit" name="accio" value="netejar" class="btn btn-default"><spring:message code="comu.boto.netejar"/></button>
@@ -226,6 +237,7 @@ function formatarTipus(tipus) {
 				<th data-data="descripcio"><spring:message code="integracio.list.columna.descripcio"/></th>
 				<th data-data="tipus"><spring:message code="integracio.list.columna.tipus"/></th>
 				<th data-data="idPeticio"><spring:message code="integracio.list.columna.peticio.id"/></th>
+				<th data-data="codiEntitat"><spring:message code="integracio.list.columna.entitat"/></th>
 				<th data-data="codiUsuari"><spring:message code="integracio.list.columna.usuari"/></th>
 				<th data-data="tempsResposta"><spring:message code="integracio.list.columna.temps.resposta"/></th>
 				<th data-data="estatOk"></th>

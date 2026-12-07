@@ -30,7 +30,8 @@ public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccio
 			"  and (:isNullEstat = true or mon.estat like :estat) " +
 			"  and (:isNullTipus = true or mon.tipus like :tipus) " +
 			"  and (:isNullPeticio = true or lower(mon.idPeticio) like lower('%'||:idPeticio||'%')) " +
-			"  and (:isNullCodiUsuari = true or lower(mon.createdBy.codi) like lower('%'||:codiUsuari||'%')) " +
+			"  and (:isNullCodiUsuari = true or lower(mon.codiUsuari) like lower('%'||:codiUsuari||'%')) " +
+			"  and (:isNullEntitat = true or lower(mon.codiEntitat) like lower('%'||:codiEntitat||'%')) " +
 			"order by mon.id desc")
 	Page<IntegracioAccioEntity> findByFiltrePaginat(
 			@Param("codiMonitor") String codiMonitor,
@@ -47,6 +48,8 @@ public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccio
 			@Param("idPeticio") String idPeticio,
 			@Param("isNullCodiUsuari") boolean isNullCodiUsuari,
 			@Param("codiUsuari") String codiUsuari,
+			@Param("isNullEntitat") boolean isNullEntitat,
+			@Param("codiEntitat") String codiEntitat,
 			Pageable pageable);
 
 	@Query( "select count(mon) " +

@@ -34,6 +34,7 @@ public class IntegracioFiltreCommand {
 	private IntegracioAccioEstatEnumDto estat;
 	private EntitatDto entitat;
 	private String codiUsuari;
+	private String codiEntitat;
 
 	public static IntegracioFiltreCommand asCommand(IntegracioFiltreDto dto) {
 		IntegracioFiltreCommand command = ConversioTipusHelper.convertir(

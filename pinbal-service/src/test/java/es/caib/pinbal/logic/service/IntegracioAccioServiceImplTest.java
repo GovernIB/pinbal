@@ -32,7 +32,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -106,7 +105,7 @@ public class IntegracioAccioServiceImplTest {
         Page<IntegracioAccioEntity> page = new PageImpl<>(Collections.emptyList());
         when(paginacioHelper.toSpringDataPageable(any(PaginacioAmbOrdreDto.class))).thenReturn(mock(Pageable.class));
         when(integracioAccioRepository.findByFiltrePaginat(
-                anyString(), anyBoolean(), any(), any(), anyBoolean(), anyString(), anyBoolean(), any(),
+                anyString(), anyBoolean(), any(), any(), anyBoolean(), anyString(), anyBoolean(), any(), anyBoolean(), any(),
                 anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), anyString(), any()))
                 .thenReturn(page);
         PaginaDto<IntegracioAccioDto> pageDto = new PaginaDto<>();

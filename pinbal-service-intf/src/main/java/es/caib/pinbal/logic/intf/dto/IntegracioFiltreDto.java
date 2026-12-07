@@ -25,6 +25,7 @@ public class IntegracioFiltreDto implements Serializable {
 	@ToString.Exclude
 	private EntitatDto entitat;
 	private String codiUsuari;
+	private String codiEntitat;
 
 	@ToString.Include(name = "entitat.id")
 	private Long entitatId() {

@@ -176,14 +176,7 @@ public class DtoMappingHelper {
 						byDefault().toClassMap());
 		mapperFactory.registerClassMap(
 				ClassMapBuilder.map(IntegracioAccioEntity.class, IntegracioAccioDto.class).
-						byDefault().
-						customize(new CustomMapper<IntegracioAccioEntity, IntegracioAccioDto>() {
-							@Override
-							public void mapAtoB(IntegracioAccioEntity integracioAccioEntity, IntegracioAccioDto integracioAccioDto, MappingContext context) {
-								integracioAccioDto.setCodiUsuari(integracioAccioEntity.getCreatedBy().isPresent() ?integracioAccioEntity.getCreatedBy().get().getCodi() :null);
-							}
-						}).
-						toClassMap());
+						byDefault().toClassMap());
 		mapperFactory.registerClassMap(
 				ClassMapBuilder.map(IntegracioAccioParamEntity.class, IntegracioAccioParamDto.class).
 						byDefault().toClassMap());

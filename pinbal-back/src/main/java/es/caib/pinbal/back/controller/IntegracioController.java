@@ -1,19 +1,18 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.back.controller;
 
 import es.caib.pinbal.back.command.IntegracioFiltreCommand;
 import es.caib.pinbal.back.datatables.DatatablesHelper;
 import es.caib.pinbal.back.datatables.DatatablesHelper.DatatablesResponse;
-import es.caib.pinbal.back.helper.AlertHelper;
-import es.caib.pinbal.back.helper.EnumHelper;
-import es.caib.pinbal.back.helper.MissatgesHelper;
-import es.caib.pinbal.back.helper.RequestSessionHelper;
+import es.caib.pinbal.back.helper.*;
+import es.caib.pinbal.logic.intf.dto.EntitatDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioAccioDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioEnumDto;
 import es.caib.pinbal.logic.intf.service.ConfigService;
+import es.caib.pinbal.logic.intf.service.EntitatService;
 import es.caib.pinbal.logic.intf.service.IntegracioAccioService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,7 +38,7 @@ import java.util.List;
 
 /**
  * Controlador per a la consulta d'accions de les integracions.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Controller
@@ -55,15 +54,18 @@ public class IntegracioController extends BaseController {
 	    dateFormat.setLenient(false);
 	    binder.registerCustomEditor(Date.class, new CustomDateEditor(dateFormat, true));
 	}
-	
+
 //	@Autowired
 //	private AplicacioService aplicacioService;
-	
+
 	@Autowired
 	private ConfigService configService;
-	
+
 	@Autowired
 	private IntegracioAccioService integracioAccioService;
+
+	@Autowired
+	private EntitatService entitatService;
 
 	@GetMapping
 	public String get(
@@ -77,9 +79,9 @@ public class IntegracioController extends BaseController {
 			HttpServletRequest request,
 			@PathVariable String codi,
 			Model model) {
-		
+
 		IntegracioFiltreCommand filtreCommand = getFiltreCommand(request);
-		
+
 		List<IntegracioDto> integracions = integracioAccioService.getAll();
 		for (IntegracioDto integracio: integracions) {
 			for (IntegracioEnumDto integracioEnum: IntegracioEnumDto.values()) {
@@ -106,6 +108,8 @@ public class IntegracioController extends BaseController {
 					SESSION_ATTRIBUTE_FILTRE,
 					filtreCommand);
 		}
+		List<EntitatDto> entitatsAccessibles = EntitatHelper.getEntitats(request, entitatService, false);
+		model.addAttribute("entitats", entitatsAccessibles);
 		model.addAttribute("integracioFiltreCommand",filtreCommand);
 		model.addAttribute(
 				"codiActual",
@@ -114,25 +118,25 @@ public class IntegracioController extends BaseController {
 						SESSION_ATTRIBUTE_FILTRE));
 		return "integracioList";
 	}
-	
+
 	@PostMapping("/{codi}")
 	public String getAmbCodiPost(
-			HttpServletRequest request, 
+			HttpServletRequest request,
 			@PathVariable String codi,
-			@Valid IntegracioFiltreCommand integracioFiltreCommand, 
-			BindingResult bindingResult, 
-			@RequestParam(value = "accio", required = false) String accio, 
+			@Valid IntegracioFiltreCommand integracioFiltreCommand,
+			BindingResult bindingResult,
+			@RequestParam(value = "accio", required = false) String accio,
 			Model model) {
 		if ("netejar".equals(accio)) {
 			RequestSessionHelper.esborrarObjecteSessio(
-					request, 
+					request,
 					SESSION_ATTRIBUTE_FILTRE);
 		} else {
 			if (!bindingResult.hasErrors()) {
 				RequestSessionHelper.actualitzarObjecteSessio(
-						request, 
-						SESSION_ATTRIBUTE_FILTRE, 
-						integracioFiltreCommand);				
+						request,
+						SESSION_ATTRIBUTE_FILTRE,
+						integracioFiltreCommand);
 			}
 		}
 		return "redirect:/integracio/" + codi;
@@ -141,18 +145,18 @@ public class IntegracioController extends BaseController {
 	@GetMapping("/datatable")
 	@ResponseBody
 	public DatatablesResponse datatable(
-			HttpServletRequest request) {		
+			HttpServletRequest request) {
 		IntegracioFiltreCommand filtreCommand = getFiltreCommand(request);
 		DatatablesResponse dtr = DatatablesHelper.getDatatableResponse(
 				request,
 				integracioAccioService.findPaginat(
-						DatatablesHelper.getPaginacioDtoFromRequest(request),	
+						DatatablesHelper.getPaginacioDtoFromRequest(request),
 						IntegracioFiltreCommand.asDto(filtreCommand)
-				)				
+				)
 		);
 		return dtr;
 	}
-	
+
 	private IntegracioFiltreCommand getFiltreCommand(
 			HttpServletRequest request) {
 		IntegracioFiltreCommand filtreCommand = new IntegracioFiltreCommand();
@@ -166,7 +170,7 @@ public class IntegracioController extends BaseController {
 					SESSION_ATTRIBUTE_FILTRE,
 					filtreCommand);
 		}
-		
+
 		if (filtreCommand == null) {
 			filtreCommand = new IntegracioFiltreCommand();
 			RequestSessionHelper.actualitzarObjecteSessio(
@@ -183,7 +187,7 @@ public class IntegracioController extends BaseController {
 			@PathVariable String codi,
 			@PathVariable Long id,
 			Model model) {
-		
+
 		// TODO: Obtenir les integracions per codi a nivell de bbdd
 		IntegracioAccioDto integracio = integracioAccioService.findById(id);
 		if (integracio != null) {
@@ -191,21 +195,21 @@ public class IntegracioController extends BaseController {
 					"integracio",
 					integracio);
 			model.addAttribute(
-					"codiActual", 
+					"codiActual",
 					codi);
 			return "integracioDetall";
-			
+
 		} else {
 			AlertHelper.error(
 					request,
 					getMessage(
-							request, 
+							request,
 							"integracio.list.no.existeix"));
-			
+
 			return "redirect:../../integracio/" + codi;
 		}
 	}
-	
+
 	@ResponseBody
 	@GetMapping("/{codi}/esborrar")
 	public String esborrar(
@@ -214,11 +218,11 @@ public class IntegracioController extends BaseController {
 			Model model) {
 		int n = 0;
 		try {
-			n = integracioAccioService.delete(codi);			
+			n = integracioAccioService.delete(codi);
 			MissatgesHelper.success(
-					request, 
+					request,
 					getMessage(
-							request, 
+							request,
 							"integracio.esborrar.success",
 							new Object[] {n, codi}));
 		} catch (Exception e) {
@@ -229,7 +233,7 @@ public class IntegracioController extends BaseController {
 			logger.error(errMsg, e);
 			MissatgesHelper.error(request, errMsg);
 		}
-		
+
 		return "redirect:/integracio/" + codi;
 	}
 
@@ -248,7 +252,7 @@ public class IntegracioController extends BaseController {
 
         return "redirect:/integracio/";
     }
-	
+
 //	/** Mètode per consultar les integracions i els errors.*/
 //	@ResponseBody
 //	@GetMapping("integracions")
@@ -277,7 +281,7 @@ public class IntegracioController extends BaseController {
 //		}
 //		return integracions;
 //	}
-	
+
 	private static final Logger logger = LoggerFactory.getLogger(IntegracioController.class);
 
 }

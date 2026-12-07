@@ -35,6 +35,7 @@ public class IntegracioAccioDto extends AbstractIdentificable<Long> implements S
 	private String excepcioMessage;
 	private String excepcioStacktrace;
 	private String codiUsuari;
+	private String codiEntitat;
 
 	public boolean isEstatOk(){
 		return estat == IntegracioAccioEstatEnumDto.OK;

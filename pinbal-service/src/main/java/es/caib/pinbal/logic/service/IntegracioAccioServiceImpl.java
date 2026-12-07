@@ -107,6 +107,7 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		String descripcio = integracioFiltreDto.getDescripcio();
 		String idPeticio = integracioFiltreDto.getIdPeticio();
 		String codiUsuari = integracioFiltreDto.getCodiUsuari();
+		String codiEntitat = integracioFiltreDto.getCodiEntitat();
 		IntegracioAccioEstatEnumDto estat = integracioFiltreDto.getEstat();
 		IntegracioAccioTipusEnumDto tipus = integracioFiltreDto.getTipus();
 		PaginaDto<IntegracioAccioDto> resposta;
@@ -126,6 +127,8 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 						idPeticio != null && !idPeticio.isEmpty() ? idPeticio : "",
 						codiUsuari == null || codiUsuari.isEmpty(),
 						codiUsuari,
+						codiEntitat == null || codiEntitat.isEmpty(),
+						codiEntitat,
 						paginacioHelper.toSpringDataPageable(paginacioParams)),
 				IntegracioAccioDto.class);
 		return resposta;
