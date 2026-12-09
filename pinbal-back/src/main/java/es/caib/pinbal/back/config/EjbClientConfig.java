@@ -231,6 +231,11 @@ public class EjbClientConfig {
 		return getLocalEjbFactoyBean(LimitConsultaRecobrimentService.class, false);
 	}
 
+	@Bean
+	public LocalStatelessSessionProxyFactoryBean diagnosticService() {
+		return getLocalEjbFactoyBean(DiagnosticService.class, false);
+	}
+
 	private LocalStatelessSessionProxyFactoryBean getLocalEjbFactoyBean(
 		Class<?> serviceClass,
 		boolean withSuffix) {

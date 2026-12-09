@@ -7,13 +7,9 @@ import es.caib.pinbal.back.command.IntegracioFiltreCommand;
 import es.caib.pinbal.back.datatables.DatatablesHelper;
 import es.caib.pinbal.back.datatables.DatatablesHelper.DatatablesResponse;
 import es.caib.pinbal.back.helper.*;
-import es.caib.pinbal.logic.intf.dto.EntitatDto;
-import es.caib.pinbal.logic.intf.dto.IntegracioAccioDto;
-import es.caib.pinbal.logic.intf.dto.IntegracioDto;
-import es.caib.pinbal.logic.intf.dto.IntegracioEnumDto;
-import es.caib.pinbal.logic.intf.service.ConfigService;
-import es.caib.pinbal.logic.intf.service.EntitatService;
-import es.caib.pinbal.logic.intf.service.IntegracioAccioService;
+import es.caib.pinbal.logic.intf.dto.*;
+import es.caib.pinbal.logic.intf.service.*;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,13 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.InitBinder;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
@@ -43,6 +33,7 @@ import java.util.List;
  */
 @Controller
 @RequestMapping("/integracio")
+@RequiredArgsConstructor
 public class IntegracioController extends BaseController {
 
 	private static final String SESSION_ATTRIBUTE_FILTRE = "IntegracioController.session.filtre";
@@ -55,17 +46,11 @@ public class IntegracioController extends BaseController {
 	    binder.registerCustomEditor(Date.class, new CustomDateEditor(dateFormat, true));
 	}
 
-//	@Autowired
-//	private AplicacioService aplicacioService;
-
-	@Autowired
-	private ConfigService configService;
-
-	@Autowired
-	private IntegracioAccioService integracioAccioService;
-
-	@Autowired
-	private EntitatService entitatService;
+	private final ConfigService configService;
+	private final IntegracioAccioService integracioAccioService;
+	private final EntitatService entitatService;
+	private final UsuariService usuariService;
+	private final DiagnosticService diagnosticService;
 
 	@GetMapping
 	public String get(
@@ -281,6 +266,27 @@ public class IntegracioController extends BaseController {
 //		}
 //		return integracions;
 //	}
+
+	@RequestMapping(value = "/diagnostic", method = RequestMethod.GET)
+	public String diagnostic(
+		HttpServletRequest request,
+		Model model) {
+
+		List<IntegracioDto> integracions = integracioAccioService.integracioFindAll();
+		model.addAttribute("integracions", integracions);
+
+		return "integracioDiagnostic";
+	}
+
+	@RequestMapping(value = "/diagnosticAjax/{codiIntegracio}", method = RequestMethod.GET)
+	public @ResponseBody IntegracioDiagnosticDto diagnosticAjax(
+		HttpServletRequest request,
+		@PathVariable String codiIntegracio,
+		Model model) {
+
+		UsuariDto usuari = usuariService.getUsuariActual();
+		return diagnosticService.diagnostic(codiIntegracio, usuari);
+	}
 
 	private static final Logger logger = LoggerFactory.getLogger(IntegracioController.class);
 

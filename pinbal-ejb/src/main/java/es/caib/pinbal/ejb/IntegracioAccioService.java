@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * Implementació de IntegracioAccioService com a EJB que empra una clase delegada
  * per accedir a la funcionalitat del servei.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
@@ -28,7 +28,7 @@ public class IntegracioAccioService extends AbstractService<es.caib.pinbal.logic
 	public IntegracioAccioDto create(IntegracioAccioDto integracioAccio) {
 		return getDelegateService().create(integracioAccio);
 	}
-	
+
 	@Override
 	@RolesAllowed({ "PBL_ADMIN" })
 	public PaginaDto<IntegracioAccioDto> findPaginat(PaginacioAmbOrdreDto paginacioParams, IntegracioFiltreDto integracioFiltreDto) {
@@ -40,28 +40,29 @@ public class IntegracioAccioService extends AbstractService<es.caib.pinbal.logic
 	public int delete(String codi) {
 		return getDelegateService().delete(codi);
 	}
-	
+
 	@Override
 	public int deleteAll() {
 		return getDelegateService().deleteAll();
 	}
-	
+
 	@Override
 	public int esborrarDadesAntigues(Date data) {
 		return getDelegateService().esborrarDadesAntigues(data);
 	}
-	
+
 	@Override
 	public void esborrarDadesAntigesMonitorIntegracio() {
 		getDelegateService().esborrarDadesAntigesMonitorIntegracio();
 	}
-	
+
 	@Override
 	public Map<String, Integer> countErrors(int numeroHores) {
 		return getDelegateService().countErrors(numeroHores);
 	}
-	
+
 	@Override
+	@RolesAllowed("**")
 	public List<IntegracioDto> integracioFindAll() {
 		return getDelegateService().integracioFindAll();
 	}
