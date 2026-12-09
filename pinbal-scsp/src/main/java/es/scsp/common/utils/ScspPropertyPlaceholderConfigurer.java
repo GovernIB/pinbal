@@ -43,6 +43,13 @@ public class ScspPropertyPlaceholderConfigurer extends PropertyPlaceholderConfig
 		String dataBaseValue = getProperty(placeholder);
 		if (dataBaseValue != null) {
 			return dataBaseValue;
+		}
+		// L'Environment inclou les System properties (JBoss) i també application.properties i les variables
+		// d'entorn (Spring Boot). Sense aquesta consulta, fora de JBoss els @Value("${clau:defecte}") de tota
+		// l'aplicació agafaven sempre el valor per defecte, ja que aquest configurer és el primer resolver.
+		String environmentValue = environment != null ? environment.getProperty(placeholder) : null;
+		if (environmentValue != null) {
+			return environmentValue;
 		} else {
 			log.warn("********************************************************************************");
 			log.warn("No se ha encontrado en base de datos la propiedad de configuración: " + placeholder);

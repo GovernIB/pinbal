@@ -72,14 +72,13 @@
 	<!-- ==================================================================== -->
 	<!-- Configuracion de acceso base de datos.                               -->
 	<!-- ==================================================================== -->
-	<!-- Datasource SCSP independent, sense JTA, obtinguda per JNDI.
+	<!-- Datasource SCSP independent, sense JTA.
 	     La llibreria SCSP gestiona les seves pròpies transaccions JDBC (beginTransaction/commit).
-	     jta="false" a JBoss fa que les connexions mai s'enrolin en JTA, permetent
-	     setAutoCommit(false) en qualsevol context (init Spring, EJBs CMT, PollingTask). -->
-	<bean id="scspDataSource" class="org.springframework.jndi.JndiObjectFactoryBean">
-		<property name="jndiName" value="java:jboss/datasources/pinbalScspDS"/>
-		<property name="resourceRef" value="false"/>
-	</bean>
+	     Dins JBoss s'obté per JNDI (java:jboss/datasources/pinbalScspDS): jta="false" fa que les
+	     connexions mai s'enrolin en JTA, permetent setAutoCommit(false) en qualsevol context
+	     (init Spring, EJBs CMT, PollingTask). Fora de JBoss (Spring Boot en local) es crea un pool
+	     JDBC propi amb les propietats spring.datasource.*. Veure ScspDataSourceFactoryBean. -->
+	<bean id="scspDataSource" class="es.caib.pinbal.logic.config.ScspDataSourceFactoryBean"/>
 
 	<bean id="sessionFactory" class="org.springframework.orm.hibernate5.LocalSessionFactoryBean">
 		<property name="dataSource" ref="scspDataSource" />

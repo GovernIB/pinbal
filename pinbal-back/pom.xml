@@ -199,6 +199,39 @@
 					<artifactId>pinbal-service</artifactId>
 					<version>${project.version}</version>
 				</dependency>
+				<dependency>
+					<groupId>com.oracle.database.jdbc</groupId>
+					<artifactId>ojdbc6</artifactId>
+					<version>11.2.0.4</version>
+					<scope>runtime</scope>
+				</dependency>
+				<!-- Implementació SAAJ (Spring WS / SCSP). A JBoss la proporciona el servidor;
+				     executant amb Spring Boot sobre Java 11 no n'hi ha cap al JDK. -->
+				<dependency>
+					<groupId>com.sun.xml.messaging.saaj</groupId>
+					<artifactId>saaj-impl</artifactId>
+					<version>1.5.3</version>
+					<scope>runtime</scope>
+				</dependency>
+				<!-- JSTL per als JSP: a JBoss el proporciona el servidor -->
+				<dependency>
+					<groupId>javax.servlet</groupId>
+					<artifactId>jstl</artifactId>
+					<version>1.2</version>
+				</dependency>
+				<!-- SCSP 5.11 usa jakarta.xml.bind.* (igual que a pinbal-ear). L'API javax.xml.bind
+				     la continua aportant javax.xml.bind:jaxb-api. -->
+				<dependency>
+					<groupId>jakarta.xml.bind</groupId>
+					<artifactId>jakarta.xml.bind-api</artifactId>
+					<version>3.0.1</version>
+				</dependency>
+				<dependency>
+					<groupId>com.sun.xml.bind</groupId>
+					<artifactId>jaxb-impl</artifactId>
+					<version>3.0.2</version>
+					<scope>runtime</scope>
+				</dependency>
 			</dependencies>
 			<build>
 				<resources>
