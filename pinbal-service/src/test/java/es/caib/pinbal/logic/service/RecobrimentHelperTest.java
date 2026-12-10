@@ -7,6 +7,7 @@ import es.caib.pinbal.logic.intf.dto.JustificantDto;
 import es.caib.pinbal.logic.intf.dto.RespostaAtributsDto;
 import es.caib.pinbal.logic.intf.service.ConsultaService;
 import es.caib.pinbal.logic.intf.service.HistoricConsultaService;
+import es.caib.pinbal.logic.intf.service.LimitConsultaRecobrimentService;
 import es.caib.pinbal.persist.entity.Consulta;
 import es.caib.pinbal.persist.entity.HistoricConsulta;
 import es.caib.pinbal.persist.entity.Usuari;
@@ -38,11 +39,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -71,6 +76,8 @@ public class RecobrimentHelperTest {
     private ConfigHelper configHelper;
     @Mock
     private UsuariRepository usuariRepository;
+    @Mock
+    private LimitConsultaRecobrimentService limitConsultaRecobrimentService;
 
     @InjectMocks
     RecobrimentHelper recobrimentHelper;
@@ -504,6 +511,23 @@ public class RecobrimentHelperTest {
     // TESTS peticionSincrona
     // /////////////////////////////////////////////////////////
 
+	private void whenCheckLimitConsultesRecobreiment() {
+		// Simular autenticació
+		Authentication authentication = mock(Authentication.class);
+		when(authentication.getName()).thenReturn("USERNAME");
+
+		SecurityContext securityContext = mock(SecurityContext.class);
+		when(securityContext.getAuthentication()).thenReturn(authentication);
+
+		// Establir el SecurityContext simulat a SecurityContextHolder
+		SecurityContextHolder.setContext(securityContext);
+		when(SecurityContextHolder.getContext().getAuthentication().getName()).thenReturn("USERNAME");
+
+		when(configHelper.getConfig(any(), any())).thenAnswer(i -> i.getArgument(1));
+		Map<String, Integer> map = new HashMap<>(); map.put("minut", 0); map.put("dia", 0);
+		when(consultaService.countConsultaRecobrimentFromUser(any())).thenReturn(map);
+	}
+
     @Test
     public void whenPeticionSincronaOk_thenRetornaRespuesta() throws Exception {
         when(consultaService.isOptimitzarTransaccionsNovaConsulta()).thenReturn(false);
@@ -511,6 +535,8 @@ public class RecobrimentHelperTest {
         consultaDto.setEstat(ConsultaDto.EstatTipus.Tramitada.name());
         consultaDto.setScspPeticionId("PETICIO_OK");
         when(consultaService.novaConsultaRecobriment(eq("COD_CER"), any())).thenReturn(consultaDto);
+
+		this.whenCheckLimitConsultesRecobreiment();
 
         Respuesta respostaEsperada = new Respuesta();
         ScspHelper scspHelperMock = mock(ScspHelper.class);
@@ -532,6 +558,8 @@ public class RecobrimentHelperTest {
         consultaDto.setRespostaEstadoError("Error SCSP");
         when(consultaService.novaConsultaRecobriment(eq("COD_CER"), any())).thenReturn(consultaDto);
 
+		this.whenCheckLimitConsultesRecobreiment();
+
         ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionSincrona(peticio, true));
 
         assertEquals("0100", ex.getScspCode());
@@ -547,10 +575,26 @@ public class RecobrimentHelperTest {
         consultaDto.setError("Error sense codi");
         when(consultaService.novaConsultaRecobriment(eq("COD_CER"), any())).thenReturn(consultaDto);
 
+		this.whenCheckLimitConsultesRecobreiment();
+
         ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionSincrona(peticio, true));
 
         assertEquals("0227", ex.getScspCode());
         assertEquals("Error sense codi", ex.getMessage());
+    }
+
+    @Test
+    public void whenPeticionSincronaExcedeixLimit_thenLlançaExcepcio() throws Exception {
+
+		this.whenCheckLimitConsultesRecobreiment();
+
+		Map<String, Integer> map = new HashMap<>(); map.put("minut", 99); map.put("dia", 99);
+		when(consultaService.countConsultaRecobrimentFromUser(any())).thenReturn(map);
+
+        ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionSincrona(peticio, true));
+
+        assertEquals("400", ex.getScspCode());
+        assertTrue(ex.getMessage().contains("S'ha superat el nombre máxim d'enviaments"));
     }
 
 
@@ -571,6 +615,8 @@ public class RecobrimentHelperTest {
         consultaDto.setRespostaAtributs(atributsDto);
         when(consultaService.novaConsultaRecobrimentMultiple(eq("COD_CER"), any())).thenReturn(consultaDto);
 
+		this.whenCheckLimitConsultesRecobreiment();
+
         ConfirmacionPeticion resultat = recobrimentHelper.peticionAsincrona(peticio, true);
 
         assertNotNull(resultat);
@@ -587,11 +633,27 @@ public class RecobrimentHelperTest {
         consultaDto.setRespostaEstadoError("Error SCSP multiple");
         when(consultaService.novaConsultaRecobrimentMultiple(eq("COD_CER"), any())).thenReturn(consultaDto);
 
+		this.whenCheckLimitConsultesRecobreiment();
+
         ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionAsincrona(peticio, true));
 
         assertEquals("0200", ex.getScspCode());
         assertEquals("Error SCSP multiple", ex.getMessage());
     }
+
+	@Test
+	public void whenPeticionAsincronaExcedeixLimit_thenLlançaExcepcio() throws Exception {
+
+		this.whenCheckLimitConsultesRecobreiment();
+
+		Map<String, Integer> map = new HashMap<>(); map.put("minut", 99); map.put("dia", 99);
+		when(consultaService.countConsultaRecobrimentFromUser(any())).thenReturn(map);
+
+		ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionAsincrona(peticio, true));
+
+		assertEquals("400", ex.getScspCode());
+		assertTrue(ex.getMessage().contains("S'ha superat el nombre máxim d'enviaments"));
+	}
 
 
     // TESTS getRespuesta
