@@ -284,15 +284,21 @@ public class UsuariService extends AbstractService<es.caib.pinbal.logic.intf.ser
     @Override
 	@RolesAllowed({"PBL_ADMIN"})
 	@TransactionTimeout(value = 1200)
-    public Long updateUsuariCodi(String codiAntic, String codiNou) {
-        return getDelegateService().updateUsuariCodi(codiAntic, codiNou) ;
+    public Long updateUsuariCodi(String codiAntic, String codiNou, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+        return getDelegateService().updateUsuariCodi(codiAntic, codiNou, actualitzarHistoric, actualitzarEstadistiques);
     }
 
     @Override
 	@RolesAllowed({"PBL_ADMIN"})
 	@TransactionTimeout(value = 1200)
-    public void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma) {
-        getDelegateService().updateUsuariCodi(codiAntic, codiNou, nom, nif, email,idioma);
+    public void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+        getDelegateService().updateUsuariCodi(codiAntic, codiNou, nom, nif, email, idioma, actualitzarHistoric, actualitzarEstadistiques);
+    }
+
+    @Override
+	@RolesAllowed({"PBL_ADMIN"})
+    public long countConsultesHistoric(String usuariCodi) {
+        return getDelegateService().countConsultesHistoric(usuariCodi);
     }
 
 }

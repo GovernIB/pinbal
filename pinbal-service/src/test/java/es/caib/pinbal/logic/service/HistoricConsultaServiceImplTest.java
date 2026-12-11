@@ -173,6 +173,8 @@ public class HistoricConsultaServiceImplTest {
         when(c.getEstat()).thenReturn(estat);
         when(c.isMultiple()).thenReturn(multiple);
         when(c.getCreatedBy()).thenReturn(createdBy != null ? Optional.of(createdBy) : Optional.empty());
+        lenient().when(c.isCreadaPer(any())).thenAnswer(inv ->
+                createdBy != null && createdBy.getCodi() != null && createdBy.getCodi().equals(inv.getArgument(0)));
         when(c.getScspPeticionId()).thenReturn("PET" + id);
         when(c.getScspSolicitudId()).thenReturn("SOL" + id);
         return c;

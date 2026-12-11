@@ -594,6 +594,38 @@ public class ValidatorsTest {
         assertTrue(validator.isValid(command, context));
     }
 
+    @Test
+    public void usuariExistsAmbCodiNouIgualAlAnticEsInvalid() throws Exception {
+        UsuariExistsValidator validator = new UsuariExistsValidator();
+        UsuariService usuariService = mock(UsuariService.class);
+        setField(validator, "usuariService", usuariService);
+        UsuariExists annotacio = mock(UsuariExists.class);
+        when(annotacio.message()).thenReturn("usuari.exists.error");
+        validator.initialize(annotacio);
+        UsuariCodiCommand command = new UsuariCodiCommand();
+        command.setCodiAntic("U1");
+        command.setCodiNou(" U1 ");
+        when(usuariService.getDades("U1")).thenReturn(new UsuariDto());
+
+        assertFalse(validator.isValid(command, context));
+    }
+
+    @Test
+    public void usuariExistsAmbCodiNouAmbEspaisEsInvalid() throws Exception {
+        UsuariExistsValidator validator = new UsuariExistsValidator();
+        UsuariService usuariService = mock(UsuariService.class);
+        setField(validator, "usuariService", usuariService);
+        UsuariExists annotacio = mock(UsuariExists.class);
+        when(annotacio.message()).thenReturn("usuari.exists.error");
+        validator.initialize(annotacio);
+        UsuariCodiCommand command = new UsuariCodiCommand();
+        command.setCodiAntic("U1");
+        command.setCodiNou("U 2");
+        when(usuariService.getDades("U1")).thenReturn(new UsuariDto());
+
+        assertFalse(validator.isValid(command, context));
+    }
+
     // ------------------------- ServeiGrupValidator -------------------------
 
     @Test

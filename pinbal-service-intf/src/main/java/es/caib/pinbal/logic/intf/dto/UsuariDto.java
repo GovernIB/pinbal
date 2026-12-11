@@ -75,6 +75,10 @@ public class UsuariDto extends AbstractIdentificable<Long> implements Serializab
 	}
 
 	public String getNomCodi() {
+		// Si no es coneix el nom (p.e. l'usuari ja no existeix), es mostra només el codi
+		if (nom == null || nom.trim().isEmpty() || nom.equals(codi)) {
+			return codi;
+		}
 		return nom + " (" + codi + ")";
 	}
 

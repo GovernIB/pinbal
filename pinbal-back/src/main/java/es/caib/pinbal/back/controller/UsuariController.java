@@ -29,6 +29,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -160,6 +161,7 @@ public class UsuariController extends BaseController{
 			HttpServletRequest request,
 			Model model) {
 		UsuariCodiCommand command = new UsuariCodiCommand();
+		command.setActualitzarHistoric(true);
 		model.addAttribute(command);
 		model.addAttribute("idiomaEnumOptions", EnumHelper.getOptionsForEnum(IdiomaEnumDto.class, "usuari.form.camp.idioma.enum."));
 		return "usuariCodiForm";
@@ -186,14 +188,16 @@ public class UsuariController extends BaseController{
 					command.getNom(),
 					command.getNif(),
 					command.getEmail(),
-					command.getIdioma());
+					command.getIdioma(),
+					command.isActualitzarHistoric(),
+					command.isActualitzarEstadistiques());
 			AlertHelper.success(
 					request,
 					getMessage(request, "usuari.controller.codi.modificat.ok", null));
 		} catch (Exception e) {
 			AlertHelper.error(
 					request,
-					getMessage(request, "usuari.controller.codi.modificat.error", null) + ". " + e.getMessage());
+					getMessage(request, "usuari.controller.codi.modificat.error", null) + ". " + missatgeError(e));
 			log.error("Error modificant el codi de l'usuari", e);
 		}
 		return "usuariCodiForm";
@@ -213,6 +217,8 @@ public class UsuariController extends BaseController{
 			@PathVariable("codiAntic") String codiAntic,
 			@PathVariable("codiNou") String codiNou) {
 
+		codiAntic = codiAntic.trim();
+		codiNou = codiNou.trim();
 		UsuariDto usuariAntic = usuariService.getDades(codiAntic);
 		UsuariDto usuariNou = usuariService.getDades(codiNou);
 		String codiActual = SecurityContextHolder.getContext().getAuthentication() != null ? SecurityContextHolder.getContext().getAuthentication().getName() : null;
@@ -221,6 +227,8 @@ public class UsuariController extends BaseController{
 				.usuariActual(codiActual != null && codiActual.equals(codiAntic))
 				.usuariAnticExists(usuariAntic != null)
 				.usuariNouExists(usuariNou != null)
+				.codisIguals(codiAntic.equals(codiNou))
+				.consultesHistoric(usuariAntic != null ? usuariService.countConsultesHistoric(codiAntic) : 0L)
 				.build();
 	}
 
@@ -229,11 +237,13 @@ public class UsuariController extends BaseController{
 	public UsuariChangeResponse setCanviCodis(
 			HttpServletRequest request,
 			@PathVariable("codiAntic") String codiAntic,
-			@PathVariable("codiNou") String codiNou) {
+			@PathVariable("codiNou") String codiNou,
+			@RequestParam(value = "actualitzarHistoric", defaultValue = "true") boolean actualitzarHistoric,
+			@RequestParam(value = "actualitzarEstadistiques", defaultValue = "true") boolean actualitzarEstadistiques) {
 
 		Long t0 = System.currentTimeMillis();
 		try {
-			Long registresModificats = usuariService.updateUsuariCodi(codiAntic, codiNou);
+			Long registresModificats = usuariService.updateUsuariCodi(codiAntic, codiNou, actualitzarHistoric, actualitzarEstadistiques);
 			return UsuariChangeResponse.builder()
 					.estat(OK)
 					.registresModificats(registresModificats)
@@ -243,7 +253,7 @@ public class UsuariController extends BaseController{
 			log.error("Error modificant el codi de l'usuari", e);
 			return UsuariChangeResponse.builder()
 					.estat(ERROR)
-					.errorMessage(getMessage(request, "usuari.controller.codi.modificat.error", null) + ": " + e.getMessage())
+					.errorMessage(getMessage(request, "usuari.controller.codi.modificat.error", null) + ": " + missatgeError(e))
 					.duracio(System.currentTimeMillis() - t0)
 					.build();
 		}
@@ -255,6 +265,17 @@ public class UsuariController extends BaseController{
 		private boolean usuariActual;
 		private boolean usuariAnticExists;
 		private boolean usuariNouExists;
+		private boolean codisIguals;
+		private long consultesHistoric;
+	}
+
+	/** Missatge de la causa original de l'error (les excepcions de l'EJB arriben embolcallades). */
+	private static String missatgeError(Throwable e) {
+		Throwable causa = e;
+		while (causa.getCause() != null && causa.getCause() != causa) {
+			causa = causa.getCause();
+		}
+		return causa.getMessage() != null ? causa.getMessage() : causa.getClass().getSimpleName();
 	}
 
 	@Data

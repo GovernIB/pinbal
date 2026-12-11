@@ -203,7 +203,7 @@ public class UsuariControllerTest {
         BindingResult bindingResult = new BeanPropertyBindingResult(command, "command");
 
         assertEquals("usuariCodiForm", controller.setCanviCodi(request, response, command, bindingResult, new ExtendedModelMap()));
-        verify(usuariService).updateUsuariCodi("U1", "U2", null, null, null, null);
+        verify(usuariService).updateUsuariCodi("U1", "U2", null, null, null, null, true, true);
     }
 
     @Test
@@ -213,7 +213,7 @@ public class UsuariControllerTest {
         command.setCodiNou("U2");
         BindingResult bindingResult = new BeanPropertyBindingResult(command, "command");
         org.mockito.Mockito.doThrow(new RuntimeException("error")).when(usuariService)
-                .updateUsuariCodi("U1", "U2", null, null, null, null);
+                .updateUsuariCodi("U1", "U2", null, null, null, null, true, true);
 
         assertEquals("usuariCodiForm", controller.setCanviCodi(request, response, command, bindingResult, new ExtendedModelMap()));
     }
@@ -253,9 +253,9 @@ public class UsuariControllerTest {
 
     @Test
     public void setCanviCodisAmbExit() {
-        when(usuariService.updateUsuariCodi("U1", "U2")).thenReturn(3L);
+        when(usuariService.updateUsuariCodi("U1", "U2", true, true)).thenReturn(3L);
 
-        var resposta = controller.setCanviCodis(request, "U1", "U2");
+        var resposta = controller.setCanviCodis(request, "U1", "U2", true, true);
 
         assertEquals(UsuariController.ResultatEstatEnum.OK, resposta.getEstat());
         assertEquals(Long.valueOf(3L), resposta.getRegistresModificats());
@@ -263,11 +263,61 @@ public class UsuariControllerTest {
 
     @Test
     public void setCanviCodisAmbExcepcioRetornaError() {
-        when(usuariService.updateUsuariCodi("U1", "U2")).thenThrow(new RuntimeException("error canvi"));
+        when(usuariService.updateUsuariCodi("U1", "U2", true, true)).thenThrow(new RuntimeException("error canvi"));
 
-        var resposta = controller.setCanviCodis(request, "U1", "U2");
+        var resposta = controller.setCanviCodis(request, "U1", "U2", true, true);
 
         assertEquals(UsuariController.ResultatEstatEnum.ERROR, resposta.getEstat());
         assertTrue(resposta.getErrorMessage().contains("error canvi"));
+    }
+
+    @Test
+    public void setCanviCodisSenseHistoric() {
+        when(usuariService.updateUsuariCodi("U1", "U2", false, true)).thenReturn(1L);
+
+        var resposta = controller.setCanviCodis(request, "U1", "U2", false, true);
+
+        assertEquals(UsuariController.ResultatEstatEnum.OK, resposta.getEstat());
+        verify(usuariService).updateUsuariCodi("U1", "U2", false, true);
+    }
+
+    @Test
+    public void setCanviCodisSenseEstadistiques() {
+        when(usuariService.updateUsuariCodi("U1", "U2", true, false)).thenReturn(1L);
+
+        var resposta = controller.setCanviCodis(request, "U1", "U2", true, false);
+
+        assertEquals(UsuariController.ResultatEstatEnum.OK, resposta.getEstat());
+        verify(usuariService).updateUsuariCodi("U1", "U2", true, false);
+    }
+
+    @Test
+    public void setCanviCodisAmbExcepcioEmbolcalladaMostraCausaOriginal() {
+        when(usuariService.updateUsuariCodi("U1", "U2", true, true))
+                .thenThrow(new RuntimeException("embolcall", new IllegalArgumentException("causa original")));
+
+        var resposta = controller.setCanviCodis(request, "U1", "U2", true, true);
+
+        assertTrue(resposta.getErrorMessage().contains("causa original"));
+    }
+
+    @Test
+    public void validaCanviCodisRetornaCodisIgualsIConsultesHistoric() {
+        when(usuariService.getDades("U1")).thenReturn(new UsuariDto());
+        when(usuariService.countConsultesHistoric("U1")).thenReturn(42L);
+
+        var resposta = controller.validaCanviCodis(request, " U1", "U1 ");
+
+        assertTrue(resposta.isCodisIguals());
+        assertEquals(42L, resposta.getConsultesHistoric());
+    }
+
+    @Test
+    public void getCanviCodiActualitzaHistoricPerDefecte() {
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        controller.getCanviCodi(request, model);
+
+        assertTrue(((UsuariCodiCommand) model.getAttribute("usuariCodiCommand")).isActualitzarHistoric());
     }
 }

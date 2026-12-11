@@ -252,7 +252,7 @@
 					<pbl:inputText name="funcionari" inline="true" placeholderKey="auditor.list.filtre.funcionari"/>
 				</div>
 				<div class="col-md-3">
-					<c:url value="/usuariajax/usuari" var="urlConsultaUsuaris"/>
+					<c:url value="/usuariajax/usuariFiltre" var="urlConsultaUsuaris"/>
 					<pbl:inputSuggest
 							name="usuari"
 							urlConsultaInicial="${urlConsultaUsuaris}"

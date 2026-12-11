@@ -415,6 +415,17 @@ public interface HistoricConsultaService {
             Date dataFi);
 
 	/**
+	 * Indica si hi ha consultes a l'històric creades amb el codi d'usuari indicat. Serveix per
+	 * poder filtrar l'històric per codis d'usuari que ja no existeixen (per exemple, si en
+	 * canviar el codi d'un usuari no es va actualitzar l'històric i es va esborrar l'usuari antic).
+	 *
+	 * @param usuariCodi codi de l'usuari.
+	 * @return true si hi ha alguna consulta a l'històric amb aquest codi d'usuari.
+	 */
+	@PreAuthorize("hasRole('PBL_ADMIN') or hasRole('PBL_AUDIT') or hasRole('PBL_SUPERAUD')")
+	public boolean existeixUsuariCodiHistoric(String usuariCodi);
+
+	/**
 	 * Tasca automàtica per a arxivar les consultes antigues
 	 */
     public void arxivarConsultesAntigues();

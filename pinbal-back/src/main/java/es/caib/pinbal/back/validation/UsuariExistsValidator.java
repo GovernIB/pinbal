@@ -35,11 +35,26 @@ public class UsuariExistsValidator implements ConstraintValidator<UsuariExists, 
 		boolean valid = true;
 		// comprova que el nom sigui únic
 		if (command.getCodiAntic() != null) {
-			UsuariDto usuariAntic = usuariService.getDades(command.getCodiAntic());
+			UsuariDto usuariAntic = usuariService.getDades(command.getCodiAntic().trim());
 			if (usuariAntic == null) {
 				context.disableDefaultConstraintViolation();
 				context.buildConstraintViolationWithTemplate(MessageHelper.getInstance().getMessage(anotacio.message() + ".not.found"))
 						.addNode("codiAntic")
+						.addConstraintViolation();
+				valid = false;
+			}
+
+			String codiNou = command.getCodiNou() != null ? command.getCodiNou().trim() : "";
+			if (!codiNou.isEmpty() && codiNou.chars().anyMatch(Character::isWhitespace)) {
+				context.disableDefaultConstraintViolation();
+				context.buildConstraintViolationWithTemplate(MessageHelper.getInstance().getMessage(anotacio.message() + ".espais"))
+						.addNode("codiNou")
+						.addConstraintViolation();
+				valid = false;
+			} else if (codiNou.equals(command.getCodiAntic().trim())) {
+				context.disableDefaultConstraintViolation();
+				context.buildConstraintViolationWithTemplate(MessageHelper.getInstance().getMessage(anotacio.message() + ".igual"))
+						.addNode("codiNou")
 						.addConstraintViolation();
 				valid = false;
 			}

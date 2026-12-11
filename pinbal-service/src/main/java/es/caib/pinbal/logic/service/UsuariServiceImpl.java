@@ -54,6 +54,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -338,45 +340,36 @@ public class UsuariServiceImpl implements UsuariService {
 		return usuaris;
 	}
 
-	@Transactional(timeout = 1200)
+	@Transactional(readOnly = true)
 	@Override
-	public Long updateUsuariCodi(String codiAntic, String codiNou) {
-		Usuari usuariAntic = usuariRepository.findByCodi(codiAntic);
-		if (usuariAntic == null) {
-			throw new NotFoundException(codiAntic, Usuari.class);
-		}
-
-		// Si han informat un codi d'usuari nou, actualitzem l'usuari i totes les seves referències en BBDD
-		Usuari usuariNou = usuariRepository.findByCodi(codiNou);
-		if (usuariNou == null) {
-			usuariNou = cloneUsuari(codiNou, usuariAntic);
-		}
-
-		log.info(">>>>> UPDATE CODI USUARI: " + codiAntic + " -> " + codiNou);
-		Long registresModificats = 0L;
-
-		// Actualitzam la informació de auditoria de les taules:
-		registresModificats += updateUsuariAuditoria(codiAntic, codiNou);
-		// Actualitazam els permisos assignats per ACL
-		registresModificats += updateUsuariPermisos(codiAntic, codiNou);
-		// Actualitzam les referencis a l'usuari a taules:
-		registresModificats += updateUsuariReferencies(codiAntic, codiNou);
-
-		// Eliminam l'usuari antic
-		usuariRepository.delete(usuariAntic);
-
-		// Buidam la caché de permisos ACL
-		aclCache.clearCache();
-
-		return registresModificats;
+	public long countConsultesHistoric(String usuariCodi) {
+		return usuariCodi != null ? historicConsultaRepository.countByCreatedByCodi(usuariCodi.trim()) : 0;
 	}
 
 	@Transactional(timeout = 1200)
-    @Override
-    public void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma) {
-        Usuari usuariAntic = usuariRepository.findByCodi(codiAntic);
+	@Override
+	public Long updateUsuariCodi(String codiAntic, String codiNou, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+		String antic = normalitzaCodi(codiAntic);
+		String nou = normalitzaCodi(codiNou);
+		validaCanviCodi(antic, nou);
+		Usuari usuariAntic = usuariRepository.findByCodi(antic);
 		if (usuariAntic == null) {
-			throw new NotFoundException(codiAntic, Usuari.class);
+			throw new NotFoundException(antic, Usuari.class);
+		}
+		Usuari usuariNou = usuariRepository.findByCodi(nou);
+		if (usuariNou == null) {
+			cloneUsuari(nou, usuariAntic);
+		}
+		return canviaCodi(usuariAntic, nou, usuariNou != null, actualitzarHistoric, actualitzarEstadistiques);
+	}
+
+	@Transactional(timeout = 1200)
+	@Override
+	public void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+		String antic = normalitzaCodi(codiAntic);
+		Usuari usuariAntic = usuariRepository.findByCodi(antic);
+		if (usuariAntic == null) {
+			throw new NotFoundException(antic, Usuari.class);
 		}
 
 		String uNom = nom != null && !nom.trim().isEmpty() ? nom : usuariAntic.getNom();
@@ -385,66 +378,181 @@ public class UsuariServiceImpl implements UsuariService {
 		String uIdioma = idioma != null && !idioma.trim().isEmpty() ? idioma : usuariAntic.getIdioma();
 
 		// Si no han indicat un codi nou, únicament actualitzem els valors de l'usuari
-		if (codiNou == null || codiNou.trim().isEmpty()) {
+		String nou = normalitzaCodi(codiNou);
+		if (nou == null) {
 			usuariAntic.update(uNom, uNif);
 			usuariAntic.updateEmail(uEmail);
 			usuariAntic.updateIdioma(uIdioma);
 			usuariRepository.saveAndFlush(usuariAntic);
 			return;
 		}
+		validaCanviCodi(antic, nou);
 
 		// Si han informat un codi d'usuari nou, actualitzem l'usuari i totes les seves referències en BBDD
-		Usuari usuariNou = usuariRepository.findByCodi(codiNou);
+		Usuari usuariNou = usuariRepository.findByCodi(nou);
 		if (usuariNou == null) {
-			usuariNou = cloneUsuari(codiNou, usuariAntic, uNom, uNif, uEmail, uIdioma);
+			cloneUsuari(nou, usuariAntic, uNom, uNif, uEmail, uIdioma);
 		}
+		canviaCodi(usuariAntic, nou, usuariNou != null, actualitzarHistoric, actualitzarEstadistiques);
+	}
 
-		log.info(">>>>> UPDATE CODI USUARI: " + codiAntic + " -> " + codiNou);
+	private static String normalitzaCodi(String codi) {
+		if (codi == null || codi.trim().isEmpty()) {
+			return null;
+		}
+		return codi.trim();
+	}
+
+	private static void validaCanviCodi(String codiAntic, String codiNou) {
+		if (codiAntic == null || codiNou == null) {
+			throw new IllegalArgumentException("Els codis d'usuari antic i nou són obligatoris");
+		}
+		if (codiAntic.chars().anyMatch(Character::isWhitespace) || codiNou.chars().anyMatch(Character::isWhitespace)) {
+			throw new IllegalArgumentException("Els codis d'usuari no poden contenir espais (" + codiAntic + " -> " + codiNou + ")");
+		}
+		if (codiAntic.equals(codiNou)) {
+			throw new IllegalArgumentException("El codi nou és igual al codi antic (" + codiAntic + ")");
+		}
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		if (auth != null && codiAntic.equals(auth.getName())) {
+			throw new IllegalArgumentException("No es pot canviar el codi de l'usuari autenticat (" + codiAntic + ")");
+		}
+	}
+
+	/**
+	 * Traspassa totes les referències de l'usuari antic al codi nou. L'usuari amb el codi nou ha d'existir
+	 * prèviament (creat com a còpia de l'antic, o ja existent si es tracta d'una fusió d'usuaris).
+	 *
+	 * Opcionalment, es pot no actualitzar l'històric de consultes (PBL_CONSULTA_HIST i PBL_CONSULTA_HIST_LIST)
+	 * ni les taules de dades estadístiques (PBL_EXPLOT_CONSULTA_DIM): aquestes dades continuen amb el codi antic.
+	 * L'usuari antic s'esborra sempre al final: cap d'aquestes taules té clau forana cap a l'usuari, i les
+	 * consultes toleren que l'usuari de creació no existeixi (veure PinbalConsultaAuditable).
+	 */
+	private Long canviaCodi(Usuari usuariAntic, String codiNou, boolean fusio, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+		String codiAntic = usuariAntic.getCodi();
+		log.info(">>>>> UPDATE CODI USUARI: " + codiAntic + " -> " + codiNou
+				+ (fusio ? " (fusió amb usuari existent)" : "")
+				+ (actualitzarHistoric ? "" : " (sense històric)")
+				+ (actualitzarEstadistiques ? "" : " (sense estadístiques)"));
+		Long registresModificats = 0L;
 
 		// Actualitzam la informació de auditoria de les taules:
-		updateUsuariAuditoria(codiAntic, codiNou);
+		registresModificats += updateUsuariAuditoria(codiAntic, codiNou, actualitzarHistoric);
 		// Actualitazam els permisos assignats per ACL
-		updateUsuariPermisos(codiAntic, codiNou);
+		registresModificats += updateUsuariPermisos(codiAntic, codiNou);
 		// Actualitzam les referencis a l'usuari a taules:
-		updateUsuariReferencies(codiAntic, codiNou);
+		registresModificats += updateUsuariReferencies(codiAntic, codiNou, actualitzarHistoric, actualitzarEstadistiques);
 
 		// Eliminam l'usuari antic
 		usuariRepository.delete(usuariAntic);
 
-		// Buidam la caché de permisos ACL
-		aclCache.clearCache();
+		// Buidam les cachés que depenen dels dos codis un cop confirmada la transacció
+		netejaCachesDespresCommit(codiAntic, codiNou);
+
+		return registresModificats;
+	}
+
+	/**
+	 * Les cachés es buiden després del commit: si es buidassin abans, una petició concurrent les podria tornar
+	 * a omplir amb les dades anteriors al canvi. Amb JTA, afterCommit s'executa abans del commit definitiu,
+	 * per això s'usa afterCompletion amb estat COMMITTED.
+	 */
+	private void netejaCachesDespresCommit(String codiAntic, String codiNou) {
+		Runnable neteja = () -> {
+			aclCache.clearCache();
+			cacheHelper.evictPermisosPerDelegat(codiAntic + ":");
+			cacheHelper.evictPermisosPerDelegat(codiNou + ":");
+		};
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCompletion(int status) {
+					if (status == STATUS_COMMITTED) {
+						neteja.run();
+					}
+				}
+			});
+		} else {
+			neteja.run();
+		}
 	}
 
 	private int updateUsuariPermisos(String codiAntic, String codiNou) {
-		return usuariRepository.updateUsuariPermis(codiAntic, codiNou);
-//		usuariRepository.flush();
+		// Si l'usuari nou no té SID, simplement es reanomena el SID de l'usuari antic
+		int registresModificats = usuariRepository.updateUsuariPermis(codiAntic, codiNou);
+		// Si l'usuari nou ja tenia SID (fusió), es traspassen els permisos de l'antic al nou
+		// (si s'ha reanomenat el SID, aquestes consultes no modifiquen cap registre)
+		registresModificats += usuariRepository.deleteUsuariPermisDuplicats(codiAntic, codiNou);
+		registresModificats += usuariRepository.mergeUsuariPermisEntries(codiAntic, codiNou);
+		registresModificats += usuariRepository.mergeUsuariPermisOwner(codiAntic, codiNou);
+		registresModificats += usuariRepository.deleteUsuariPermisSid(codiAntic, codiNou);
+		return registresModificats;
 	}
 
-	private Long updateUsuariReferencies(String codiAntic, String codiNou) {
+	private Long updateUsuariReferencies(String codiAntic, String codiNou, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
 		Long registresModificats = 0L;
 
 		log.info(">>> UPDATE USUARIS TAULES AMB REFERENCIES:");
-		//		PBL_CONSULTA_HIST_LIST.USUARICODI
-		Long t0 = System.currentTimeMillis();
-		registresModificats += llistatHistoricConsultaRepository.updateUsuariCodi(codiAntic, codiNou);
-		log.info("> Llista historic: " + (System.currentTimeMillis() - t0) + " ms");
+		Long t0;
+		if (actualitzarHistoric) {
+			//		PBL_CONSULTA_HIST_LIST.USUARICODI
+			t0 = System.currentTimeMillis();
+			registresModificats += llistatHistoricConsultaRepository.updateUsuariCodi(codiAntic, codiNou);
+			log.info("> Llista historic: " + (System.currentTimeMillis() - t0) + " ms");
+		}
 		//		PBL_CONSULTA_LIST.USUARICODI
 		t0 = System.currentTimeMillis();
 		registresModificats += llistatConsultaRepository.updateUsuariCodi(codiAntic, codiNou);
 		log.info("> Llista consulta: " + (System.currentTimeMillis() - t0) + " ms");
 		//		PBL_EXPLOT_CONSULTA_DIM.USUARI_CODI
-		t0 = System.currentTimeMillis();
-		registresModificats += explotConsultaDimensioRepository.updateUsuariCodi(codiAntic, codiNou);
-		log.info("> Dimensions: " + (System.currentTimeMillis() - t0) + " ms");
+		if (actualitzarEstadistiques) {
+			t0 = System.currentTimeMillis();
+			// Fusió: els fets de dimensions que ja existeixen per l'usuari nou passen a la dimensió del nou
+			registresModificats += explotConsultaDimensioRepository.mergeFetsDimensionsDuplicades(codiAntic, codiNou);
+			registresModificats += explotConsultaDimensioRepository.deleteDimensionsDuplicades(codiAntic, codiNou);
+			registresModificats += explotConsultaDimensioRepository.updateUsuariCodi(codiAntic, codiNou);
+			log.info("> Dimensions: " + (System.currentTimeMillis() - t0) + " ms");
+		}
 		//		PBL_ENTITAT_USUARI.USUARI_ID
 		t0 = System.currentTimeMillis();
+		registresModificats += mergeEntitatsUsuari(codiAntic, codiNou);
 		registresModificats += entitatUsuariRepository.updateUsuariCodi(codiAntic, codiNou);
 		log.info("> Entitat-Usuari: " + (System.currentTimeMillis() - t0) + " ms");
 
 		return registresModificats;
 	}
 
-	private Long updateUsuariAuditoria(String codiAntic, String codiNou) {
+	/**
+	 * Fusió d'usuaris: per a cada entitat on hi són tots dos usuaris, l'usuari nou acumula els rols
+	 * de l'antic i es dóna de baixa la relació de l'usuari antic amb l'entitat.
+	 */
+	private int mergeEntitatsUsuari(String codiAntic, String codiNou) {
+		int registresModificats = 0;
+		for (EntitatUsuari euAntic: entitatUsuariRepository.findByUsuariCodi(codiAntic)) {
+			EntitatUsuari euNou = entitatUsuariRepository.findByEntitatIdAndUsuariCodi(euAntic.getEntitat().getId(), codiNou);
+			if (euNou == null) {
+				continue;
+			}
+			euNou.update(
+					euNou.getDepartament() != null ? euNou.getDepartament() : euAntic.getDepartament(),
+					euNou.isRepresentant() || euAntic.isRepresentant(),
+					euNou.isDelegat() || euAntic.isDelegat(),
+					euNou.isAuditor() || euAntic.isAuditor(),
+					euNou.isAplicacio() || euAntic.isAplicacio(),
+					euNou.isActiu() || euAntic.isActiu());
+			if (euAntic.isPrincipal() && !euNou.isPrincipal()) {
+				euNou.updatePrincipal(true);
+			}
+			entitatUsuariRepository.delete(euAntic);
+			registresModificats += 2;
+		}
+		if (registresModificats > 0) {
+			entitatUsuariRepository.flush();
+		}
+		return registresModificats;
+	}
+
+	private Long updateUsuariAuditoria(String codiAntic, String codiNou, boolean actualitzarHistoric) {
 		Long registresModificats = 0L;
 
 		log.info(">>> UPDATE USUARIS AUDITORIA:");
@@ -478,11 +586,13 @@ public class UsuariServiceImpl implements UsuariService {
 //		}
 		log.info("> Consulta: " + (System.currentTimeMillis() - t0) + " ms");
 		//		PBL_CONSULTA_HIST
-		t0 = System.currentTimeMillis();
-		// Dividim l'update en 2, i cream indexos a la taula per les columnes de createdby i lastmodifiedby
-		registresModificats += historicConsultaRepository.updateCreatedByCodi(codiAntic, codiNou);
-		registresModificats += historicConsultaRepository.updateLastModifiedByCodi(codiAntic, codiNou);
-		log.info("> Historic consulta: " + (System.currentTimeMillis() - t0) + " ms");
+		if (actualitzarHistoric) {
+			t0 = System.currentTimeMillis();
+			// Dividim l'update en 2, i cream indexos a la taula per les columnes de createdby i lastmodifiedby
+			registresModificats += historicConsultaRepository.updateCreatedByCodi(codiAntic, codiNou);
+			registresModificats += historicConsultaRepository.updateLastModifiedByCodi(codiAntic, codiNou);
+			log.info("> Historic consulta: " + (System.currentTimeMillis() - t0) + " ms");
+		}
 		//		PBL_ENTITAT
 		t0 = System.currentTimeMillis();
 		registresModificats += entitatRepository.updateUsuariAuditoria(codiAntic, codiNou);

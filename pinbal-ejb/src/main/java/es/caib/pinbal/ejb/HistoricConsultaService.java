@@ -254,6 +254,12 @@ public class HistoricConsultaService extends AbstractService<es.caib.pinbal.logi
 	}
 
 	@Override
+	@RolesAllowed({"PBL_ADMIN", "PBL_AUDIT", "PBL_SUPERAUD"})
+	public boolean existeixUsuariCodiHistoric(String usuariCodi) {
+		return getDelegateService().existeixUsuariCodiHistoric(usuariCodi);
+	}
+
+	@Override
 	@RolesAllowed({"PBL_ADMIN", "PBL_REPORT"})
 	public List<CarregaDto> findEstadistiquesCarrega() {
 		return getDelegateService().findEstadistiquesCarrega();

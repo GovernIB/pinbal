@@ -68,13 +68,21 @@ public class DtoMappingHelper {
 		// Mapeig de consultes
 		mapperFactory.registerClassMap(
 				ClassMapBuilder.map(Consulta.class, ConsultaDto.class).
-						field("createdBy", "creacioUsuari").
 						field("createdDate", "creacioData").
 						field("funcionariDocumentNum", "funcionariNif").
 						field("pare.id", "pareId").
 						field("procediment.codi", "procedimentCodi").
 						field("serveiScsp.descripcio", "serveiDescripcio").
 						exclude("dadesEspecifiques").
+						exclude("createdBy").
+						exclude("createdByCodi").
+						customize(new CustomMapper<Consulta, ConsultaDto>() {
+							@Override
+							public void mapAtoB(Consulta consulta, ConsultaDto consultaDto, MappingContext context) {
+								super.mapAtoB(consulta, consultaDto, context);
+								consultaDto.setCreacioUsuari(creacioUsuari(consulta, mapperFacade));
+							}
+						}).
 						byDefault().toClassMap());
 		// Mapeig de llistat de consultes
 		mapperFactory.registerClassMap(
@@ -96,13 +104,21 @@ public class DtoMappingHelper {
 		// Mapeig de historic de consultes
 		mapperFactory.registerClassMap(
 				ClassMapBuilder.map(HistoricConsulta.class, ConsultaDto.class).
-						field("createdBy", "creacioUsuari").
 						field("createdDate", "creacioData").
 						field("funcionariDocumentNum", "funcionariNif").
 						field("pare.id", "pareId").
 						field("procediment.codi", "procedimentCodi").
 						field("serveiScsp.descripcio", "serveiDescripcio").
 						exclude("dadesEspecifiques").
+						exclude("createdBy").
+						exclude("createdByCodi").
+						customize(new CustomMapper<HistoricConsulta, ConsultaDto>() {
+							@Override
+							public void mapAtoB(HistoricConsulta consulta, ConsultaDto consultaDto, MappingContext context) {
+								super.mapAtoB(consulta, consultaDto, context);
+								consultaDto.setCreacioUsuari(creacioUsuari(consulta, mapperFacade));
+							}
+						}).
 						byDefault().toClassMap());
 		// Mapeig de historic de llistat de consultes
 		mapperFactory.registerClassMap(
@@ -231,6 +247,28 @@ public class DtoMappingHelper {
 				this.getMapperFacade().mapAsList(pageEntities.getContent(), destinationClass),
 				pageable != null ? pageable : Pageable.unpaged(),
 				pageEntities.getTotalElements());
+	}
+
+
+	/**
+	 * Obté l'usuari de creació d'una consulta. createdBy és un Optional i Orika no el
+	 * desembolica, per això es mapeja explícitament. Si l'usuari ja no existeix (l'històric no
+	 * té clau forana cap a l'usuari), es retorna un usuari només amb el codi desat a la
+	 * consulta, perquè els llistats i el detall el puguin mostrar.
+	 */
+	private static UsuariDto creacioUsuari(SuperConsulta consulta, MapperFacade mapperFacade) {
+		if (consulta.getCreatedBy().isPresent()) {
+			return mapperFacade.map(consulta.getCreatedBy().get(), UsuariDto.class);
+		}
+		String codi = consulta.getCreatedByCodi();
+		if (codi == null) {
+			return null;
+		}
+		UsuariDto usuari = new UsuariDto();
+		usuari.setCodi(codi);
+		usuari.setNom(codi);
+		usuari.setNoInicialitzatCodi(true);
+		return usuari;
 	}
 
 }

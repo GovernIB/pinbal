@@ -562,35 +562,101 @@ public class UsuariServiceImplTest {
         assertTrue(result.isEmpty());
     }
 
-    // ---- updateUsuariCodi(codiAntic, codiNou) ----
+    // ---- updateUsuariCodi(codiAntic, codiNou, actualitzarHistoric) ----
 
     @Test
     public void updateUsuariCodi_usuariAnticNoExisteix_llancaNotFoundException() {
         when(usuariRepository.findByCodi("antic")).thenReturn(null);
 
-        assertThrows(NotFoundException.class, () -> usuariService.updateUsuariCodi("antic", "nou"));
+        assertThrows(NotFoundException.class, () -> usuariService.updateUsuariCodi("antic", "nou", true, true));
     }
 
     @Test
-    public void updateUsuariCodi_usuariNouJaExisteix_actualitzaReferenciesIRetornaTotal() {
+    public void updateUsuariCodi_codisIguals_llancaExcepcioSenseModificarRes() {
+        assertThrows(IllegalArgumentException.class, () -> usuariService.updateUsuariCodi("antic", " antic ", true, true));
+
+        verify(usuariRepository, never()).delete(any(Usuari.class));
+        verify(usuariRepository, never()).findByCodi(any());
+    }
+
+    @Test
+    public void updateUsuariCodi_codiAmbEspais_llancaExcepcio() {
+        assertThrows(IllegalArgumentException.class, () -> usuariService.updateUsuariCodi("antic", "u 1", true, true));
+
+        verify(usuariRepository, never()).findByCodi(any());
+    }
+
+    @Test
+    public void updateUsuariCodi_codisAmbEspaisAlVoltant_esNormalitzen() {
         Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi(" antic ", "nou\r", true, true);
+
+        verify(usuariRepository).updateUsuariPermis("antic", "nou");
+        verify(entitatUsuariRepository).updateUsuariCodi("antic", "nou");
+    }
+
+    @Test
+    public void updateUsuariCodi_usuariNouJaExisteix_fusionaIRetornaTotal() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
         Usuari usuariNou = mock(Usuari.class);
         when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
         when(usuariRepository.findByCodi("nou")).thenReturn(usuariNou);
         when(avisRepository.updateUsuariAuditoria("antic", "nou")).thenReturn(5);
-        when(usuariRepository.updateUsuariPermis("antic", "nou")).thenReturn(3);
+        when(usuariRepository.updateUsuariPermis("antic", "nou")).thenReturn(0);
+        when(usuariRepository.deleteUsuariPermisDuplicats("antic", "nou")).thenReturn(1);
+        when(usuariRepository.mergeUsuariPermisEntries("antic", "nou")).thenReturn(2);
         when(llistatConsultaRepository.updateUsuariCodi("antic", "nou")).thenReturn(2);
 
-        Long result = usuariService.updateUsuariCodi("antic", "nou");
+        Long result = usuariService.updateUsuariCodi("antic", "nou", true, true);
 
         assertEquals(10L, result);
+        verify(usuariRepository).mergeUsuariPermisOwner("antic", "nou");
+        verify(usuariRepository).deleteUsuariPermisSid("antic", "nou");
+        verify(explotConsultaDimensioRepository).mergeFetsDimensionsDuplicades("antic", "nou");
+        verify(explotConsultaDimensioRepository).deleteDimensionsDuplicades("antic", "nou");
+        verify(usuariRepository, never()).saveAndFlush(any(Usuari.class));
         verify(usuariRepository).delete(usuariAntic);
         verify(aclCache).clearCache();
     }
 
     @Test
+    public void updateUsuariCodi_usuariNouJaExisteixALaMateixaEntitat_acumulaRolsIEliminaRelacioAntiga() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+        Entitat entitat = mock(Entitat.class);
+        when(entitat.getId()).thenReturn(7L);
+        EntitatUsuari euAntic = mock(EntitatUsuari.class);
+        when(euAntic.getEntitat()).thenReturn(entitat);
+        when(euAntic.getDepartament()).thenReturn("Dept antic");
+        when(euAntic.isRepresentant()).thenReturn(true);
+        when(euAntic.isAuditor()).thenReturn(true);
+        when(euAntic.isActiu()).thenReturn(true);
+        when(euAntic.isPrincipal()).thenReturn(true);
+        EntitatUsuari euNou = mock(EntitatUsuari.class);
+        when(euNou.isDelegat()).thenReturn(true);
+        when(entitatUsuariRepository.findByUsuariCodi("antic")).thenReturn(Collections.singletonList(euAntic));
+        when(entitatUsuariRepository.findByEntitatIdAndUsuariCodi(7L, "nou")).thenReturn(euNou);
+
+        usuariService.updateUsuariCodi("antic", "nou", true, true);
+
+        verify(euNou).update("Dept antic", true, true, true, false, true);
+        verify(euNou).updatePrincipal(true);
+        verify(entitatUsuariRepository).delete(euAntic);
+        verify(entitatUsuariRepository).flush();
+        verify(entitatUsuariRepository).updateUsuariCodi("antic", "nou");
+    }
+
+    @Test
     public void updateUsuariCodi_usuariNouNoExisteix_clonaUsuari() {
         Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
         when(usuariAntic.getNom()).thenReturn("Antic Nom");
         when(usuariAntic.getNif()).thenReturn("12345678A");
         when(usuariAntic.getEmail()).thenReturn("antic@email.com");
@@ -605,21 +671,163 @@ public class UsuariServiceImplTest {
         when(usuariRepository.findByCodi("nou")).thenReturn(null);
         when(usuariRepository.saveAndFlush(any(Usuari.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Long result = usuariService.updateUsuariCodi("antic", "nou");
+        Long result = usuariService.updateUsuariCodi("antic", "nou", true, true);
 
         assertNotNull(result);
         verify(usuariRepository).saveAndFlush(any(Usuari.class));
         verify(usuariRepository).delete(usuariAntic);
     }
 
-    // ---- updateUsuariCodi(codiAntic, codiNou, nom, nif, email, idioma) ----
+    @Test
+    public void updateUsuariCodi_ambHistoric_actualitzaTaulesHistoric() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi("antic", "nou", true, true);
+
+        verify(historicConsultaRepository).updateCreatedByCodi("antic", "nou");
+        verify(historicConsultaRepository).updateLastModifiedByCodi("antic", "nou");
+        verify(llistatHistoricConsultaRepository).updateUsuariCodi("antic", "nou");
+    }
+
+    @Test
+    public void updateUsuariCodi_senseHistoric_noActualitzaHistoricIEliminaUsuariAntic() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi("antic", "nou", false, true);
+
+        verify(historicConsultaRepository, never()).updateCreatedByCodi(any(), any());
+        verify(historicConsultaRepository, never()).updateLastModifiedByCodi(any(), any());
+        verify(llistatHistoricConsultaRepository, never()).updateUsuariCodi(any(), any());
+        // La resta de taules sí que s'actualitzen
+        verify(consultaRepository).updateCreatedByCodi("antic", "nou");
+        verify(entitatUsuariRepository).updateUsuariCodi("antic", "nou");
+        verify(usuariRepository).updateUsuariPermis("antic", "nou");
+        verify(explotConsultaDimensioRepository).updateUsuariCodi("antic", "nou");
+        // L'usuari antic s'esborra sempre: l'històric no té clau forana cap a l'usuari
+        verify(usuariRepository).delete(usuariAntic);
+        verify(aclCache).clearCache();
+    }
+
+    @Test
+    public void updateUsuariCodi_ambEstadistiques_actualitzaDimensions() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi("antic", "nou", true, true);
+
+        verify(explotConsultaDimensioRepository).mergeFetsDimensionsDuplicades("antic", "nou");
+        verify(explotConsultaDimensioRepository).deleteDimensionsDuplicades("antic", "nou");
+        verify(explotConsultaDimensioRepository).updateUsuariCodi("antic", "nou");
+    }
+
+    @Test
+    public void updateUsuariCodi_senseEstadistiques_noActualitzaDimensionsIEliminaUsuariAntic() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi("antic", "nou", true, false);
+
+        verify(explotConsultaDimensioRepository, never()).mergeFetsDimensionsDuplicades(any(), any());
+        verify(explotConsultaDimensioRepository, never()).deleteDimensionsDuplicades(any(), any());
+        verify(explotConsultaDimensioRepository, never()).updateUsuariCodi(any(), any());
+        // L'històric i la resta de taules sí que s'actualitzen
+        verify(historicConsultaRepository).updateCreatedByCodi("antic", "nou");
+        verify(llistatHistoricConsultaRepository).updateUsuariCodi("antic", "nou");
+        verify(entitatUsuariRepository).updateUsuariCodi("antic", "nou");
+        verify(usuariRepository).delete(usuariAntic);
+    }
+
+    @Test
+    public void updateUsuariCodiComplet_senseHistoricNiEstadistiques_noActualitzaCapDeLesDuesIEliminaUsuariAntic() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi("antic", "nou", null, null, null, null, false, false);
+
+        verify(historicConsultaRepository, never()).updateCreatedByCodi(any(), any());
+        verify(explotConsultaDimensioRepository, never()).updateUsuariCodi(any(), any());
+        verify(entitatUsuariRepository).updateUsuariCodi("antic", "nou");
+        verify(usuariRepository).delete(usuariAntic);
+    }
+
+    @Test
+    public void updateUsuariCodi_usuariAutenticat_llancaExcepcioSenseModificarRes() {
+        when(usuariRepository.findByCodi("usuari1")).thenReturn(mock(Usuari.class));
+
+        assertThrows(IllegalArgumentException.class, () -> usuariService.updateUsuariCodi("usuari1", "nou", true, true));
+        assertThrows(IllegalArgumentException.class, () ->
+                usuariService.updateUsuariCodi("usuari1", "nou", null, null, null, null, true, true));
+
+        verify(usuariRepository, never()).delete(any(Usuari.class));
+        verify(usuariRepository, never()).updateUsuariPermis(any(), any());
+        verify(entitatUsuariRepository, never()).updateUsuariCodi(any(), any());
+    }
+
+    @Test
+    public void updateUsuariCodi_buidaCachesDelsDosCodis() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+
+        usuariService.updateUsuariCodi("antic", "nou", true, true);
+
+        verify(aclCache).clearCache();
+        verify(cacheHelper).evictPermisosPerDelegat("antic:");
+        verify(cacheHelper).evictPermisosPerDelegat("nou:");
+    }
+
+    @Test
+    public void updateUsuariCodi_ambTransaccio_buidaCachesNomesDespresDelCommit() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            usuariService.updateUsuariCodi("antic", "nou", true, true);
+            verify(aclCache, never()).clearCache();
+
+            java.util.List<org.springframework.transaction.support.TransactionSynchronization> sincronitzacions =
+                    org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
+            assertEquals(1, sincronitzacions.size());
+            sincronitzacions.get(0).afterCompletion(org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK);
+            verify(aclCache, never()).clearCache();
+            sincronitzacions.get(0).afterCompletion(org.springframework.transaction.support.TransactionSynchronization.STATUS_COMMITTED);
+            verify(aclCache).clearCache();
+            verify(cacheHelper).evictPermisosPerDelegat("antic:");
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    public void countConsultesHistoric_retornaRecompte() {
+        when(historicConsultaRepository.countByCreatedByCodi("antic")).thenReturn(1234L);
+
+        assertEquals(1234L, usuariService.countConsultesHistoric(" antic "));
+    }
+
+    // ---- updateUsuariCodi(codiAntic, codiNou, nom, nif, email, idioma, actualitzarHistoric) ----
 
     @Test
     public void updateUsuariCodiComplet_usuariAnticNoExisteix_llancaNotFoundException() {
         when(usuariRepository.findByCodi("antic")).thenReturn(null);
 
         assertThrows(NotFoundException.class, () ->
-                usuariService.updateUsuariCodi("antic", "nou", "Nom", "NIF", "email@test.com", "ca"));
+                usuariService.updateUsuariCodi("antic", "nou", "Nom", "NIF", "email@test.com", "ca", true, true));
     }
 
     @Test
@@ -627,7 +835,7 @@ public class UsuariServiceImplTest {
         Usuari usuariAntic = mock(Usuari.class);
         when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
 
-        usuariService.updateUsuariCodi("antic", "", "Nom Nou", "87654321B", "nou@email.com", "es");
+        usuariService.updateUsuariCodi("antic", "", "Nom Nou", "87654321B", "nou@email.com", "es", true, true);
 
         verify(usuariAntic).update("Nom Nou", "87654321B");
         verify(usuariAntic).updateEmail("nou@email.com");
@@ -637,13 +845,25 @@ public class UsuariServiceImplTest {
     }
 
     @Test
+    public void updateUsuariCodiComplet_codisIguals_llancaExcepcioSenseEliminarUsuari() {
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                usuariService.updateUsuariCodi("antic", "antic", "Nom", "NIF", "email@test.com", "ca", true, true));
+
+        verify(usuariRepository, never()).delete(any(Usuari.class));
+    }
+
+    @Test
     public void updateUsuariCodiComplet_ambCodiNouIUsuariNouExistent_actualitzaReferencies() {
         Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
         Usuari usuariNou = mock(Usuari.class);
         when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
         when(usuariRepository.findByCodi("nou")).thenReturn(usuariNou);
 
-        usuariService.updateUsuariCodi("antic", "nou", "Nom Nou", "87654321B", "nou@email.com", "es");
+        usuariService.updateUsuariCodi("antic", "nou", "Nom Nou", "87654321B", "nou@email.com", "es", true, true);
 
         verify(usuariRepository).delete(usuariAntic);
         verify(aclCache).clearCache();
@@ -653,6 +873,7 @@ public class UsuariServiceImplTest {
     @Test
     public void updateUsuariCodiComplet_ambCodiNouIUsuariNouInexistent_clonaUsuari() {
         Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
         when(usuariAntic.getProcedimentId()).thenReturn(1L);
         when(usuariAntic.getServeiCodi()).thenReturn("SV1");
         when(usuariAntic.getEntitatId()).thenReturn(2L);
@@ -663,9 +884,10 @@ public class UsuariServiceImplTest {
         when(usuariRepository.findByCodi("nou")).thenReturn(null);
         when(usuariRepository.saveAndFlush(any(Usuari.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        usuariService.updateUsuariCodi("antic", "nou", "Nom Nou", "87654321B", "nou@email.com", "es");
+        usuariService.updateUsuariCodi("antic", "nou", "Nom Nou", "87654321B", "nou@email.com", "es", false, true);
 
         verify(usuariRepository).saveAndFlush(any(Usuari.class));
+        verify(historicConsultaRepository, never()).updateCreatedByCodi(any(), any());
         verify(usuariRepository).delete(usuariAntic);
         verify(aclCache).clearCache();
     }

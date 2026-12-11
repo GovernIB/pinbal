@@ -3,7 +3,7 @@ package es.caib.pinbal.persist.entity;
 import es.caib.pinbal.logic.intf.dto.ConsultaDto;
 import es.caib.pinbal.logic.intf.dto.EstatTipus;
 import es.caib.pinbal.logic.intf.dto.JustificantEstat;
-import es.caib.pinbal.persist.audit.PinbalAuditable;
+import es.caib.pinbal.persist.audit.PinbalConsultaAuditable;
 import es.caib.pinbal.persist.base.entity.EntityToStringHelper;
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
@@ -16,7 +16,7 @@ import java.util.Date;
 @Getter
 @Entity
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public abstract class SuperConsulta extends PinbalAuditable<Long> implements IConsulta {
+public abstract class SuperConsulta extends PinbalConsultaAuditable<Long> implements IConsulta {
 
     public static final int ERROR_SCSP_MAX_LENGTH = 4000;
     public static final int ERROR_JUSTIFICANT_MAX_LENGTH = 2000;
@@ -160,6 +160,13 @@ public abstract class SuperConsulta extends PinbalAuditable<Long> implements ICo
 
     @Version
     protected long version = 0;
+
+    /**
+     * Codi de l'usuari de creació tal com està desat a la columna, encara que l'usuari ja no
+     * existeixi (veure PinbalConsultaAuditable). Només lectura: es gestiona amb createdBy.
+     */
+    @Column(name = "createdby_codi", insertable = false, updatable = false)
+    protected String createdByCodi;
 
     public Long getProcedimentId() {
         return procediment.getId();

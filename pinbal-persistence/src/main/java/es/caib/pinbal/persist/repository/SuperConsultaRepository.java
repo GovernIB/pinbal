@@ -28,7 +28,7 @@ public interface SuperConsultaRepository extends JpaRepository<SuperConsulta, Lo
 			"    c.procediment.id, " +
 			"    c.procediment.codi, " +
 			"    c.serveiCodi, " +
-			"    c.createdBy.codi, " +
+			"    c.createdByCodi, " +
 			"    sum(case when c.recobriment = true and c.multiple = false and c.estat = es.caib.pinbal.logic.intf.dto.EstatTipus.Tramitada then 1 else 0 end), " +
 			"    sum(case when c.recobriment = true and c.multiple = false and c.estat = es.caib.pinbal.logic.intf.dto.EstatTipus.Error then 1 else 0 end), " +
 			"    sum(case when c.recobriment = true and c.multiple = false and c.estat = es.caib.pinbal.logic.intf.dto.EstatTipus.Pendent then 1 else 0 end), " +
@@ -55,21 +55,21 @@ public interface SuperConsultaRepository extends JpaRepository<SuperConsulta, Lo
 			"    c.procediment.id, " +
 			"    c.procediment.codi, " +
 			"    c.serveiCodi, " +
-			"    c.createdBy.codi " +
+			"    c.createdByCodi " +
 			"order by " +
 			"    c.entitat.id, " +
 			"    c.procediment.id, " +
 			"    c.serveiCodi," +
-			"	 c.createdBy.codi")
+			"	 c.createdByCodi")
 	public List<ExplotConsultaFets> getConsultesPerEstadistiques(
 			@Param("esNullData") boolean esNullData,
 			@Param("data") Date data);
 
-    @Query("select distinct new es.caib.pinbal.persist.entity.explotacio.ExplotConsultaDimensio(e.id, e.codi, p.id, p.codi, c.serveiCodi, c.createdBy.codi) " +
+    @Query("select distinct new es.caib.pinbal.persist.entity.explotacio.ExplotConsultaDimensio(e.id, e.codi, p.id, p.codi, c.serveiCodi, c.createdByCodi) " +
             "from SuperConsulta c " +
             "join c.entitat e " +
             "join c.procediment p " +
             "where c.serveiCodi is not null " +
-            "order by e.id, p.id, c.serveiCodi, c.createdBy.codi")
+            "order by e.id, p.id, c.serveiCodi, c.createdByCodi")
     List<ExplotConsultaDimensio> getDimensionsPerEstadistiques();
 }

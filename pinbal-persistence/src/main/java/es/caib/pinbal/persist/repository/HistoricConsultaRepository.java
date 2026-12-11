@@ -107,7 +107,7 @@ public interface HistoricConsultaRepository extends JpaRepository<HistoricConsul
 			"and (:esNullTitularNom = true or c.titularNom = :titularNom) " +
 			"and (:esNullTitularDocument = true or c.titularDocumentNum = :titularDocument) " +
 			"and (:esNullFuncionari = true or (lower(c.funcionariDocumentNum) like lower('%'||:funcionari||'%') or lower(c.funcionariNom) like lower('%'||:funcionari||'%'))) " +
-			"and (:esNullUsuari = true or c.createdBy.codi = :usuari) " +
+			"and (:esNullUsuari = true or c.createdByCodi = :usuari) " +
 			"and (c.multiple = :multiple) " +
 			"and (:nomesSensePare = false or c.pare is null)")
 	public Page<HistoricConsulta> findByCreatedByAndFiltrePaginat(
@@ -153,7 +153,7 @@ public interface HistoricConsultaRepository extends JpaRepository<HistoricConsul
 			"and (:esNullTitularNom = true or c.titularNom = :titularNom) " +
 			"and (:esNullTitularDocument = true or c.titularDocumentNum = :titularDocument) " +
 			"and (:esNullFuncionari = true or (lower(c.funcionariDocumentNum) like lower('%'||:funcionari||'%') or lower(c.funcionariNom) like lower('%'||:funcionari||'%'))) " +
-			"and (:esNullUsuari = true or c.createdBy.codi = :usuari) " +
+			"and (:esNullUsuari = true or c.createdByCodi = :usuari) " +
 			"and (:esNullRecobriment = true or c.recobriment = :recobriment) " +
 			"and c.pare is null")
 	public Page<HistoricConsulta> findByFiltrePaginatAdmin(
@@ -279,5 +279,10 @@ public interface HistoricConsultaRepository extends JpaRepository<HistoricConsul
 	@Modifying
 	@Query(value = "UPDATE PBL_CONSULTA_HIST SET LASTMODIFIEDBY_CODI = :codiNou WHERE LASTMODIFIEDBY_CODI = :codiAntic", nativeQuery = true)
 	int updateLastModifiedByCodi(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
+
+	boolean existsByCreatedByCodi(String createdByCodi);
+
+	@Query(value = "SELECT COUNT(1) FROM PBL_CONSULTA_HIST WHERE CREATEDBY_CODI = :codi", nativeQuery = true)
+	long countByCreatedByCodi(@Param("codi") String codi);
 
 }

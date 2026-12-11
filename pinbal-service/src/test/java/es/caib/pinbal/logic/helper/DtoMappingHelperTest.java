@@ -1,6 +1,7 @@
 package es.caib.pinbal.logic.helper;
 
 import es.caib.pinbal.logic.intf.dto.ClauPrivadaDto;
+import es.caib.pinbal.logic.intf.dto.ConsultaDto;
 import es.caib.pinbal.logic.intf.dto.ConfigDto;
 import es.caib.pinbal.logic.intf.dto.EntitatDto;
 import es.caib.pinbal.logic.intf.dto.ProcedimentDto;
@@ -9,6 +10,8 @@ import es.caib.pinbal.persist.entity.ClauPrivada;
 import es.caib.pinbal.persist.entity.Config;
 import es.caib.pinbal.persist.entity.ConfigType;
 import es.caib.pinbal.persist.entity.Entitat;
+import es.caib.pinbal.persist.entity.HistoricConsulta;
+import es.caib.pinbal.persist.entity.Usuari;
 import es.caib.pinbal.persist.entity.Procediment;
 import es.caib.pinbal.persist.entity.Servei;
 import org.junit.jupiter.api.BeforeEach;
@@ -175,4 +178,43 @@ public class DtoMappingHelperTest {
     public void getMapperFacade_noEsNull() {
         assertNotNull(dtoMappingHelper.getMapperFacade());
     }
+
+    // ---- Usuari de creació de l'històric ----
+
+    private HistoricConsulta historicConsulta(Usuari createdBy, String createdByCodi) {
+        HistoricConsulta consulta = new HistoricConsulta();
+        ReflectionTestUtils.setField(consulta, "id", 7L);
+        ReflectionTestUtils.setField(consulta, "createdBy", createdBy);
+        ReflectionTestUtils.setField(consulta, "createdByCodi", createdByCodi);
+        Entitat entitat = new Entitat();
+        ReflectionTestUtils.setField(entitat, "id", 1L);
+        ReflectionTestUtils.setField(consulta, "entitat", entitat);
+        Procediment procediment = new Procediment();
+        ReflectionTestUtils.setField(procediment, "id", 2L);
+        ReflectionTestUtils.setField(consulta, "procediment", procediment);
+        return consulta;
+    }
+
+    @Test
+    public void historicConsulta_usuariInexistent_mostraElCodi() {
+        ConsultaDto dto = dtoMappingHelper.convertir(historicConsulta(null, "u_esborrat"), ConsultaDto.class);
+
+        assertNotNull(dto.getCreacioUsuari());
+        assertEquals("u_esborrat", dto.getCreacioUsuari().getCodi());
+        assertEquals("u_esborrat", dto.getCreacioUsuari().getNom());
+        assertEquals("u_esborrat", dto.getCreacioUsuari().getNomCodi());
+        assertEquals("u_esborrat", dto.getCreacioUsuari().getDescripcio());
+    }
+
+    @Test
+    public void historicConsulta_usuariExistent_mantéLesDadesDeLUsuari() {
+        Usuari usuari = Usuari.getBuilderInicialitzat("u1", "Nom Usuari", null).build();
+
+        ConsultaDto dto = dtoMappingHelper.convertir(historicConsulta(usuari, "u1"), ConsultaDto.class);
+
+        assertEquals("u1", dto.getCreacioUsuari().getCodi());
+        assertEquals("Nom Usuari", dto.getCreacioUsuari().getNom());
+        assertEquals("Nom Usuari (u1)", dto.getCreacioUsuari().getNomCodi());
+    }
+
 }

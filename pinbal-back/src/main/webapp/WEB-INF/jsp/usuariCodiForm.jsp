@@ -22,7 +22,7 @@
 				if (codiAntic) {
 					// Crida AJAX al servei per obtenir UsuariDto
 					$.ajax({
-						url: '<c:url value="/usuariajax/usuari/item/"/>' + codiAntic,
+						url: '<c:url value="/usuariajax/usuari/item/"/>' + encodeURIComponent(codiAntic),
 						type: 'GET',
 						contentType: 'application/json',
 						success: function (usuariDto) {
@@ -52,7 +52,7 @@
 				// Comprovar si el valor no està buit
 				if (codiNou) {
 					$.ajax({
-						url: '<c:url value="/usuariajax/usuari/item/"/>' + codiNou,
+						url: '<c:url value="/usuariajax/usuari/item/"/>' + encodeURIComponent(codiNou),
 						type: 'GET',
 						contentType: 'application/json',
 						success: function (usuariDto) {
@@ -105,6 +105,24 @@
 			</div>
 			<div class="col-md-6">
 				<pbl:inputText name="codiNou" textKey="usuari.form.camp.nou"/>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-md-12">
+				<div class="checkbox">
+					<label>
+						<form:checkbox path="actualitzarHistoric"/>
+						<spring:message code="usuari.form.camp.historic"/>
+					</label>
+				</div>
+				<p class="comentari"><spring:message code="usuari.form.camp.historic.comentari"/></p>
+				<div class="checkbox">
+					<label>
+						<form:checkbox path="actualitzarEstadistiques"/>
+						<spring:message code="usuari.form.camp.estadistiques"/>
+					</label>
+				</div>
+				<p class="comentari"><spring:message code="usuari.form.camp.estadistiques.comentari"/></p>
 			</div>
 		</div>
 		<fieldset style="margin-top: 20px;">

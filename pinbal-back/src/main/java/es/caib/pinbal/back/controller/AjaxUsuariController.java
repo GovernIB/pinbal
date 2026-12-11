@@ -1,6 +1,7 @@
 package es.caib.pinbal.back.controller;
 
 import es.caib.pinbal.logic.intf.dto.UsuariDto;
+import es.caib.pinbal.logic.intf.service.HistoricConsultaService;
 import es.caib.pinbal.logic.intf.service.UsuariService;
 import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentNotFoundException;
@@ -33,6 +34,8 @@ public class AjaxUsuariController extends BaseController{
 
 	@Autowired
 	private UsuariService usuariService;
+	@Autowired
+	private HistoricConsultaService historicConsultaService;
 
 	@GetMapping("/usuari")
 	@ResponseBody
@@ -51,6 +54,71 @@ public class AjaxUsuariController extends BaseController{
 	@ResponseBody
 	public UsuariDto getItem(HttpServletRequest request, @PathVariable String codi, Model model) throws ServeiNotFoundException {
 		return usuariService.getDades(codi);
+	}
+
+	/**
+	 * Cerca d'usuaris per als filtres de consultes. A més dels usuaris existents, si el text
+	 * cercat és un codi d'usuari que ja no existeix però té consultes a l'històric, s'afegeix
+	 * com a opció perquè es pugui filtrar l'històric per aquest codi.
+	 */
+	@GetMapping("/usuariFiltre/{text}")
+	@ResponseBody
+	public List<UsuariDto> getUsuarisFiltre(HttpServletRequest request, @PathVariable String text) {
+		List<UsuariDto> usuaris = getWithParam(request, text, null);
+		String codi = decodificaParametre(request, 4, text);
+		if (!isBlank(codi)) {
+			String codiNet = codi.trim();
+			boolean existeix = usuaris.stream().anyMatch(u -> codiNet.equals(u.getCodi()));
+			if (!existeix) {
+				UsuariDto usuariHistoric = usuariNomesHistoric(request, codiNet);
+				if (usuariHistoric != null) {
+					usuaris = new ArrayList<>(usuaris);
+					usuaris.add(usuariHistoric);
+				}
+			}
+		}
+		return usuaris;
+	}
+
+	@GetMapping("/usuariFiltre/item/{codi}")
+	@ResponseBody
+	public UsuariDto getUsuariFiltre(HttpServletRequest request, @PathVariable String codi) {
+		UsuariDto usuari = usuariService.getDades(codi);
+		if (usuari != null) {
+			return usuari;
+		}
+		return usuariNomesHistoric(request, codi);
+	}
+
+	private UsuariDto usuariNomesHistoric(HttpServletRequest request, String codi) {
+		if (isBlank(codi) || codi.chars().anyMatch(Character::isWhitespace)) {
+			return null;
+		}
+		boolean teHistoric;
+		try {
+			teHistoric = historicConsultaService.existeixUsuariCodiHistoric(codi);
+		} catch (Exception ex) {
+			// P.e. si l'usuari no té permisos per consultar l'històric
+			return null;
+		}
+		if (!teHistoric) {
+			return null;
+		}
+		UsuariDto usuari = new UsuariDto();
+		usuari.setCodi(codi);
+		usuari.setNom(codi + " (" + getMessage(request, "usuari.filtre.nomes.historic", null) + ")");
+		usuari.setNoInicialitzatCodi(true);
+		return usuari;
+	}
+
+	private static String decodificaParametre(HttpServletRequest request, int posicio, String perDefecte) {
+		try {
+			String[] parts = request.getRequestURI().split("/");
+			if (parts.length > posicio) {
+				return URLDecoder.decode(parts[posicio], StandardCharsets.UTF_8.name());
+			}
+		} catch (UnsupportedEncodingException e) { }
+		return perDefecte;
 	}
 
 	@GetMapping("/usuari/externs/{text}")

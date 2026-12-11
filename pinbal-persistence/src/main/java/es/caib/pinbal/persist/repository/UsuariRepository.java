@@ -56,6 +56,43 @@ public interface UsuariRepository extends JpaRepository<Usuari, String> {
 			"		AND PRINCIPAL = 1)", nativeQuery = true)
 	int updateUsuariPermis(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
 
+	// Fusió de permisos ACL quan l'usuari nou ja té SID propi
+	// ==============================================================
+
+	/** Elimina les entrades ACL de l'usuari antic que l'usuari nou ja té (mateix objecte, permís i tipus). */
+	@Modifying
+	@Query(value = "DELETE FROM PBL_ACL_ENTRY o " +
+			"WHERE o.SID = (SELECT ID FROM PBL_ACL_SID WHERE SID = :codiAntic AND PRINCIPAL = 1) " +
+			"AND EXISTS (SELECT 1 FROM PBL_ACL_ENTRY n " +
+			"		WHERE n.SID = (SELECT ID FROM PBL_ACL_SID WHERE SID = :codiNou AND PRINCIPAL = 1) " +
+			"		AND n.ACL_OBJECT_IDENTITY = o.ACL_OBJECT_IDENTITY " +
+			"		AND n.MASK = o.MASK " +
+			"		AND n.GRANTING = o.GRANTING)", nativeQuery = true)
+	int deleteUsuariPermisDuplicats(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
+
+	/** Traspassa la resta d'entrades ACL de l'usuari antic al SID de l'usuari nou. */
+	@Modifying
+	@Query(value = "UPDATE PBL_ACL_ENTRY " +
+			"SET SID = (SELECT ID FROM PBL_ACL_SID WHERE SID = :codiNou AND PRINCIPAL = 1) " +
+			"WHERE SID = (SELECT ID FROM PBL_ACL_SID WHERE SID = :codiAntic AND PRINCIPAL = 1) " +
+			"AND EXISTS (SELECT 1 FROM PBL_ACL_SID WHERE SID = :codiNou AND PRINCIPAL = 1)", nativeQuery = true)
+	int mergeUsuariPermisEntries(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
+
+	/** Traspassa la propietat dels objectes ACL de l'usuari antic al SID de l'usuari nou. */
+	@Modifying
+	@Query(value = "UPDATE PBL_ACL_OBJECT_IDENTITY " +
+			"SET OWNER_SID = (SELECT ID FROM PBL_ACL_SID WHERE SID = :codiNou AND PRINCIPAL = 1) " +
+			"WHERE OWNER_SID = (SELECT ID FROM PBL_ACL_SID WHERE SID = :codiAntic AND PRINCIPAL = 1) " +
+			"AND EXISTS (SELECT 1 FROM PBL_ACL_SID WHERE SID = :codiNou AND PRINCIPAL = 1)", nativeQuery = true)
+	int mergeUsuariPermisOwner(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
+
+	/** Elimina el SID de l'usuari antic, un cop traspassades totes les seves referències. */
+	@Modifying
+	@Query(value = "DELETE FROM PBL_ACL_SID " +
+			"WHERE SID = :codiAntic AND PRINCIPAL = 1 " +
+			"AND EXISTS (SELECT 1 FROM PBL_ACL_SID WHERE SID = :codiNou AND PRINCIPAL = 1)", nativeQuery = true)
+	int deleteUsuariPermisSid(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
+
 
 	@Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
 	@Query("from Usuari u where u.codi = :codi")

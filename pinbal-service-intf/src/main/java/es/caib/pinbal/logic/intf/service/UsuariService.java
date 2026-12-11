@@ -345,9 +345,30 @@ public interface UsuariService {
 	@PreAuthorize("isAuthenticated()")
 	List<UsuariDto> getUsuarisEntitat(Long entitatId, String text);
 
+	/**
+	 * Compta les consultes de l'històric creades per un usuari.
+	 *
+	 * @param usuariCodi Codi de l'usuari.
+	 * @return el nombre de consultes de l'històric de l'usuari.
+	 */
 	@PreAuthorize("hasRole('PBL_ADMIN')")
-	Long updateUsuariCodi(String codiAntic, String codiNou);
+	long countConsultesHistoric(String usuariCodi);
+
+	/**
+	 * Canvia el codi d'un usuari, traspassant totes les seves referències al codi nou. Si ja existeix
+	 * un usuari amb el codi nou, s'hi fusiona l'usuari antic (entitats, rols, permisos i estadístiques).
+	 *
+	 * @param codiAntic Codi actual de l'usuari.
+	 * @param codiNou Codi nou de l'usuari.
+	 * @param actualitzarHistoric Indica si s'han d'actualitzar també les consultes de l'històric.
+	 * @param actualitzarEstadistiques Indica si s'han d'actualitzar també les taules de dades estadístiques
+	 *            (dimensions d'explotació). Si no s'actualitzen, les estadístiques ja generades continuen
+	 *            associades al codi antic.
+	 * @return el nombre de registres modificats.
+	 */
+	@PreAuthorize("hasRole('PBL_ADMIN')")
+	Long updateUsuariCodi(String codiAntic, String codiNou, boolean actualitzarHistoric, boolean actualitzarEstadistiques);
 
 	@PreAuthorize("hasRole('PBL_ADMIN')")
-	void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma);
+	void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma, boolean actualitzarHistoric, boolean actualitzarEstadistiques);
 }

@@ -177,7 +177,7 @@ public class HistoricConsultaServiceImpl implements HistoricConsultaService, App
 		}
 		if (!isAdmin) {
 			Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-			if (!auth.getName().equals(consulta.getCreatedBy().orElseThrow().getCodi())) {
+			if (!consulta.isCreadaPer(auth.getName())) {
 				log.error("La consulta (id=" + id + ") no pertany a aquest usuari");
 				throw new ConsultaNotFoundException();
 			}
@@ -216,7 +216,7 @@ public class HistoricConsultaServiceImpl implements HistoricConsultaService, App
 			throw new ConsultaNotFoundException();
 		}
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		if (!isAdministrador(auth) && !auth.getName().equals(consulta.getCreatedBy().orElseThrow().getCodi())) {
+		if (!isAdministrador(auth) && !consulta.isCreadaPer(auth.getName())) {
 			log.error("La consulta (id=" + id + ") no pertany a aquest usuari");
 			throw new ConsultaNotFoundException();
 		}
@@ -235,7 +235,7 @@ public class HistoricConsultaServiceImpl implements HistoricConsultaService, App
 			log.debug("No s'ha trobat la consulta (id=" + id + ")");
 			throw new ConsultaNotFoundException();
 		}
-		if (!isAdministrador(auth) && !auth.getName().equals(consulta.getCreatedBy().orElseThrow().getCodi())) {
+		if (!isAdministrador(auth) && !consulta.isCreadaPer(auth.getName())) {
 			log.debug("La consulta (id=" + id + ") no pertany a aquest usuari");
 			throw new ConsultaNotFoundException();
 		}
@@ -281,7 +281,7 @@ public class HistoricConsultaServiceImpl implements HistoricConsultaService, App
 			log.debug("No s'ha trobat la consulta (id=" + id + ")");
 			throw new ConsultaNotFoundException();
 		}
-		if (!isAdministrador(auth) && !auth.getName().equals(consulta.getCreatedBy().orElseThrow().getCodi())) {
+		if (!isAdministrador(auth) && !consulta.isCreadaPer(auth.getName())) {
 			log.debug("La consulta (id=" + id + ") no pertany a aquest usuari");
 			throw new ConsultaNotFoundException();
 		}
@@ -593,7 +593,7 @@ public class HistoricConsultaServiceImpl implements HistoricConsultaService, App
 			log.debug("No s'ha trobat la consulta (id=" + id + ")");
 			throw new ConsultaNotFoundException();
 		}
-		if (!auth.getName().equals(consulta.getCreatedBy().orElseThrow().getCodi())) {
+		if (!consulta.isCreadaPer(auth.getName())) {
 			log.debug("La consulta (id=" + id + ") no pertany a aquest usuari");
 			throw new ConsultaNotFoundException();
 		}
@@ -684,6 +684,15 @@ public class HistoricConsultaServiceImpl implements HistoricConsultaService, App
 			}
 		}
 		return resposta;
+	}
+
+	@Transactional(readOnly = true)
+	@Override
+	public boolean existeixUsuariCodiHistoric(String usuariCodi) {
+		if (usuariCodi == null || usuariCodi.trim().isEmpty()) {
+			return false;
+		}
+		return historicConsultaRepository.existsByCreatedByCodi(usuariCodi.trim());
 	}
 
 	@Transactional(readOnly = true)

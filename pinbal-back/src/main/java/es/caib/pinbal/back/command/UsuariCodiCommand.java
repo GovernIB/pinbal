@@ -34,4 +34,10 @@ public class UsuariCodiCommand implements Serializable {
 	private String email;
 	private String idioma;
 
+	@Builder.Default
+	private boolean actualitzarHistoric = true;
+
+	@Builder.Default
+	private boolean actualitzarEstadistiques = true;
+
 }
