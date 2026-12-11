@@ -507,6 +507,12 @@ public class PeticioScspHelper {
 			}
 
 			Date dataEsperadaResposta = calcularDataResposta(horesEstimadesResposta);
+			if (dataEsperadaResposta == null && resultat != null) {
+				// En les revisions posteriors a l'enviament no hi ha ConfirmacionPeticion: s'agafa
+				// el TER que la llibreria SCSP actualitza cada vegada que el cedent respon que la
+				// petició encara s'està processant (amb un nou temps estimat de resposta).
+				dataEsperadaResposta = resultat.getTer();
+			}
 			if (dataEsperadaResposta != null) {
 				consulta.updateDateEsperadaResposta(dataEsperadaResposta);
 			}

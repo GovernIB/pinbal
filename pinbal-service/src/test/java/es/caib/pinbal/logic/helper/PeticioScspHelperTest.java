@@ -36,6 +36,7 @@ import org.w3c.dom.Element;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -753,6 +754,38 @@ public class PeticioScspHelperTest {
         peticioScspHelper.updateEstatConsulta(consulta, resultat, null);
 
         verify(consulta).updateDateEsperadaResposta(any());
+    }
+
+    @Test
+    public void updateEstatConsulta_ambConsultaMultipleSenseConfirmacio_usaTerActualitzatPerScsp() {
+        // Revisió posterior a l'enviament: el cedent ha tornat un nou temps estimat de resposta,
+        // que la llibreria SCSP ha desat com a TER a core_peticion_respuesta.
+        Consulta consulta = mock(Consulta.class);
+        when(consulta.getId()).thenReturn(1L);
+        when(consulta.isMultiple()).thenReturn(true);
+        Date nouTer = new Date(System.currentTimeMillis() + 48L * 3600 * 1000);
+
+        ResultatEnviamentPeticio resultat = new ResultatEnviamentPeticio();
+        resultat.setEstatCodi("0002");
+        resultat.setTer(nouTer);
+
+        peticioScspHelper.updateEstatConsulta(consulta, resultat, null);
+
+        verify(consulta).updateDateEsperadaResposta(nouTer);
+    }
+
+    @Test
+    public void updateEstatConsulta_ambConsultaMultipleSenseConfirmacioNiTer_noModificaDataEsperada() {
+        Consulta consulta = mock(Consulta.class);
+        when(consulta.getId()).thenReturn(1L);
+        when(consulta.isMultiple()).thenReturn(true);
+
+        ResultatEnviamentPeticio resultat = new ResultatEnviamentPeticio();
+        resultat.setEstatCodi("0003");
+
+        peticioScspHelper.updateEstatConsulta(consulta, resultat, null);
+
+        verify(consulta, never()).updateDateEsperadaResposta(any());
     }
 
     @Test

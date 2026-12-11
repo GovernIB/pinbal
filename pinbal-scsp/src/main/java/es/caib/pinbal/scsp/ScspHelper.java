@@ -1204,6 +1204,7 @@ public class ScspHelper {
 			return resultat;
 		}
 		resultat.setEstatCodi(peticionRespuesta.getEstado());
+		resultat.setTer(peticionRespuesta.getTer());
 		resultat.setErrorRecepcio(!peticionRespuesta.getEstado().startsWith("00"));
 		if (resultat.isErrorRecepcio()) {
 			String errorDescripcio = peticionRespuesta.getError();
