@@ -120,6 +120,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -235,7 +236,14 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 	@Override
 	public ServeiDto save(ServeiDto servei) throws ServeiNotFoundException {
 		log.debug("Guardant dades per al servicio SCSP (codi=" + servei.getCodi() + ")");
-		getScspHelper().saveServicio(toServicioScsp(servei));
+		Servicio servicioActual = getScspHelper().getServicio(servei.getCodi());
+		String aliesClauFirmaAnterior = servicioActual != null && servicioActual.getClaveFirma() != null
+				? servicioActual.getClaveFirma().getAlias()
+				: null;
+		Servicio servicioNou = toServicioScsp(servei);
+		getScspHelper().saveServicio(servicioNou);
+		String aliesClauFirmaNova = servicioNou.getClaveFirma() != null ? servicioNou.getClaveFirma().getAlias() : null;
+		boolean clauFirmaChanged = !Objects.equals(aliesClauFirmaAnterior, aliesClauFirmaNova);
 		ServeiConfig serveiConfig = serveiConfigRepository.findByServei(servei.getCodi());
 		// Actualitza la configuració del servei
 		String rolAntic = null;
@@ -305,8 +313,10 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 						servei.getFitxerAjudaMimeType(),
 						servei.getFitxerAjudaContingut());
 			}
-            if (useCertificatEntitatChanged) {
-                log.info("El camp useCertificatEntitat ha canviat al servei {}. Actualitzant ServicioOrganismoCesionario...", servei.getCodi());
+            // La llibreria SCSP signa amb la clau de ServicioOrganismoCesionario, no amb la del
+            // Servicio: si canvia la clau de signatura del servei també s'han de resincronitzar.
+            if (useCertificatEntitatChanged || clauFirmaChanged) {
+                log.info("La clau de signatura del servei {} ha canviat (useCertificatEntitatChanged={}, clauFirmaChanged={}). Actualitzant ServicioOrganismoCesionario...", servei.getCodi(), useCertificatEntitatChanged, clauFirmaChanged);
                 actualitzarServiciosOrganismoCesionario(
                         serveiConfig.getId(),
                         servei.isUseCertificatEntitat()
@@ -2012,7 +2022,9 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 		servicio.setActionSolicitud(dto.getScspActionSolicitud());
 		servicio.setVersionEsquema(dto.getScspVersionEsquema());
 		servicio.setTipoSeguridad(dto.getScspTipoSeguridad());
-		if (dto.getScspClaveFirma() != null && dto.getScspClaveFirma().getAlies() != null) {
+		if (dto.getScspClaveFirma() == null || dto.getScspClaveFirma().getAlies() == null || dto.getScspClaveFirma().getAlies().isEmpty()) {
+			servicio.setClaveFirma(null);
+		} else {
 			ClauPrivadaDto clauPrivada = dto.getScspClaveFirma();
 			for (ClavePrivada clavePrivada: getScspHelper().findClavePrivadaAll()) {
 				if (clauPrivada.getAlies().equals(clavePrivada.getAlias())) {
@@ -2021,7 +2033,9 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 				}
 			}
 		}
-		if (dto.getScspClaveCifrado() != null && dto.getScspClaveCifrado().getAlies() != null) {
+		if (dto.getScspClaveCifrado() == null || dto.getScspClaveCifrado().getAlies() == null || dto.getScspClaveCifrado().getAlies().isEmpty()) {
+			servicio.setClaveCifrado(null);
+		} else {
 			ClauPublicaDto clauPublica = dto.getScspClaveCifrado();
 			for (ClavePublica clavePublica: getScspHelper().findClavePublicaAll()) {
 				if (clauPublica.getAlies().equals(clavePublica.getAlias())) {

@@ -490,6 +490,89 @@ public class ServeiServiceImplTest {
         assertThrows(ServeiNotFoundException.class, () -> serveiService.save(dto));
     }
 
+    @Test
+    public void save_clauFirmaServeiCanviada_actualitzaSocsAmbLaNovaClau() throws ServeiNotFoundException {
+        ClavePrivada clauAntiga = new ClavePrivada();
+        clauAntiga.setAlias("clauAntiga");
+        ClavePrivada clauNova = new ClavePrivada();
+        clauNova.setAlias("clauNova");
+        Servicio servicio = new Servicio();
+        servicio.setCodCertificado("SV001");
+        servicio.setClaveFirma(clauAntiga);
+        when(scspHelper.getServicio("SV001")).thenReturn(servicio);
+        when(scspHelper.findClavePrivadaAll()).thenReturn(Arrays.asList(clauAntiga, clauNova));
+
+        ServeiDto dto = new ServeiDto();
+        dto.setCodi("SV001");
+        ClauPrivadaDto clauDto = new ClauPrivadaDto();
+        clauDto.setAlies("clauNova");
+        dto.setScspClaveFirma(clauDto);
+
+        ServeiConfig config = mock(ServeiConfig.class);
+        when(config.getId()).thenReturn(15L);
+        when(config.getServei()).thenReturn("SV001");
+        when(config.isUseCertificatEntitat()).thenReturn(false);
+        when(serveiConfigRepository.findByServei("SV001")).thenReturn(config);
+        when(serveiConfigRepository.findById(15L)).thenReturn(Optional.of(config));
+
+        EntitatServei entitatServei = mock(EntitatServei.class);
+        Entitat entitat = mock(Entitat.class);
+        when(entitat.getCif()).thenReturn("Q0001");
+        when(entitatServei.getEntitat()).thenReturn(entitat);
+        when(entitatServeiRepository.findByServei("SV001")).thenReturn(Collections.singletonList(entitatServei));
+
+        serveiService.save(dto);
+
+        assertSame(clauNova, servicio.getClaveFirma());
+        verify(scspHelper).actualitzarServeiOrganismoCesionario("Q0001", "SV001", null);
+    }
+
+    @Test
+    public void save_clauFirmaServeiSenseCanvis_noActualitzaSocs() throws ServeiNotFoundException {
+        ClavePrivada clau = new ClavePrivada();
+        clau.setAlias("clau");
+        Servicio servicio = new Servicio();
+        servicio.setCodCertificado("SV001");
+        servicio.setClaveFirma(clau);
+        when(scspHelper.getServicio("SV001")).thenReturn(servicio);
+        when(scspHelper.findClavePrivadaAll()).thenReturn(Collections.singletonList(clau));
+
+        ServeiDto dto = new ServeiDto();
+        dto.setCodi("SV001");
+        ClauPrivadaDto clauDto = new ClauPrivadaDto();
+        clauDto.setAlies("clau");
+        dto.setScspClaveFirma(clauDto);
+
+        ServeiConfig config = mock(ServeiConfig.class);
+        when(config.getId()).thenReturn(16L);
+        when(config.isUseCertificatEntitat()).thenReturn(false);
+        when(serveiConfigRepository.findByServei("SV001")).thenReturn(config);
+
+        serveiService.save(dto);
+
+        verify(scspHelper, never()).actualitzarServeiOrganismoCesionario(anyString(), anyString(), any());
+    }
+
+    @Test
+    public void save_senseClauXifrat_esborraLaClauXifratDelServei() throws ServeiNotFoundException {
+        ClavePublica clauXifrat = new ClavePublica();
+        clauXifrat.setAlias("clauXifrat");
+        Servicio servicio = new Servicio();
+        servicio.setCodCertificado("SV001");
+        servicio.setClaveCifrado(clauXifrat);
+        when(scspHelper.getServicio("SV001")).thenReturn(servicio);
+        when(serveiConfigRepository.findByServei("SV001")).thenReturn(null);
+
+        ServeiDto dto = new ServeiDto();
+        dto.setCodi("SV001");
+        dto.setScspClaveCifrado(null);
+
+        serveiService.save(dto);
+
+        assertNull(servicio.getClaveCifrado());
+        verify(scspHelper).saveServicio(servicio);
+    }
+
     // ==================== delete ====================
 
     @Test
