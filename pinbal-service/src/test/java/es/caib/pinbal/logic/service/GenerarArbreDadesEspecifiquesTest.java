@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.service;
 
@@ -22,7 +22,7 @@ import java.util.Locale;
 
 /**
  * Test per a extreure les dades dels DatosEspecificos.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public class GenerarArbreDadesEspecifiquesTest {
@@ -58,6 +58,7 @@ public class GenerarArbreDadesEspecifiquesTest {
 				new Locale("ca", "ES"));
 		arbreHelper.imprimirJustificantStdout(arbre);
 		JustificantHelper justificantHelper = new JustificantHelper(
+				null,
 				null,
 				null,
 				null,

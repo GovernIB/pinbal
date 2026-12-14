@@ -10,6 +10,7 @@ import es.caib.pinbal.plugin.dadescomuns.DadesComunsPlugin;
 import es.caib.pinbal.plugin.dadescomuns.Municipi;
 import es.caib.pinbal.plugin.dadescomuns.Pais;
 import es.caib.pinbal.plugin.dadescomuns.Provincia;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.util.Strings;
 import org.fundaciobit.pluginsib.core.v3.utils.AbstractPluginProperties;
@@ -30,18 +31,24 @@ import java.util.Properties;
 
 public class DadesComunsPluginImpl extends AbstractPluginProperties implements DadesComunsPlugin {
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(LOGGER);
+
     public DadesComunsPluginImpl(Properties properties) {
         super("es.caib.pinbal.", properties);
         PluginMetricHelper.addEndpoint(IntegracioApp.DCM, getDadesComunesBaseUrl());
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.DADES_COMUNS")));
     }
 
     public DadesComunsPluginImpl(String propertyKeyBase, Properties properties) {
         super(propertyKeyBase, properties);
         PluginMetricHelper.addEndpoint(IntegracioApp.DCM, getDadesComunesBaseUrl());
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.DADES_COMUNS")));
     }
 
     @Override
     public List<Pais> findPaisos(String idioma) throws SistemaExternException {
+		loggerPlugin.info("Consulta de paisos");
+
         if (Strings.isBlank(idioma) || !"ES".equalsIgnoreCase(idioma)) {
             idioma = "CA";
         }
@@ -97,6 +104,8 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
 
     @Override
     public List<Provincia> findProvincies(String idioma) throws SistemaExternException {
+		loggerPlugin.info("Consulta de provincies");
+
         if (Strings.isBlank(idioma) || !"ES".equalsIgnoreCase(idioma)) {
             idioma = "CA";
         }
@@ -152,7 +161,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
         List<Municipi> municipis = new ArrayList<>();
 
         // Dades per el monitor
-        String accioDescripcio = "Consulta de municipis per província";
+		loggerPlugin.info("Consulta de municipis per província ("+provinciaCodi+")");
         Map<String, String> accioParams = new HashMap<>();
         accioParams.put("provinciaCodi", provinciaCodi);
         long startTime = System.currentTimeMillis();

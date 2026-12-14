@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.helper;
 
@@ -34,7 +34,7 @@ import java.util.*;
 
 /**
  * Helper per a controlar el ritme al qual s'envien les consultes SCSP.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -67,8 +67,8 @@ public class PeticioScspHelper {
 			if (count == null) {
 				count = 0;
 			}
-			
-			
+
+
 			boolean mateixMinut = isMateixMinut(serveiCodi);
 
 			if (mateixMinut) {
@@ -92,13 +92,13 @@ public class PeticioScspHelper {
 					consultaServeiCount.put(serveiCodi, new Integer(1));
 					return true;
 				}
-				
+
 
 			}
 		}
 		return true;
 	}
-	
+
 	private boolean existOlderFromAutoPendingToSend(ProcedimentServei procedimentServei) {
 		List<Consulta> pendents = consultaRepository.findByEstatAndMultipleAndProcedimentServeiAndConsentimentNotNullOrderByIdAsc(EstatTipus.Pendent, false, procedimentServei);
 		return pendents.size() > 1;
@@ -112,14 +112,14 @@ public class PeticioScspHelper {
 		intervalStartCal.setTime(intervalStart != null ? intervalStart : new Date(0));
 
 		long millisBetweenDates = now.getTime().getTime() - intervalStartCal.getTime().getTime();
-		
+
 		log.trace(String.valueOf(Math.round(((float) millisBetweenDates) / 1000)) + " seconds passed from last reset");
-		
+
 		boolean mateixMinut = millisBetweenDates < 60 * 1000 && intervalStartCal.get(Calendar.MINUTE) == now.get(Calendar.MINUTE);
 
 		return mateixMinut;
 	}
-	
+
 
 	public ResultatEnviamentPeticio enviarPeticioScsp(
 			Consulta consulta,
@@ -162,7 +162,7 @@ public class PeticioScspHelper {
 
 		Consulta consulta = consultaRepository.getOne(consultaId);
 		String idPeticion = consulta.getScspPeticionId();
-		LoggerHelper.getInstance().info("Enviant consulta pendent (idPeticion=" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("Enviant consulta pendent (idPeticion=" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		String accioDescripcio = "Enviament de la consulta pendent al servei SCSP  " + consulta.getServeiCodi() + " (pendent)";
 		Map<String, String> accioParams = new HashMap<String, String>();
 		long t0 = System.currentTimeMillis();
@@ -175,10 +175,10 @@ public class PeticioScspHelper {
 			accioParams.put("idPeticion", consulta.getScspPeticionId());
 			accioParams.put("idSolicitud", consulta.getScspSolicitudId());
 
-			LoggerHelper.getInstance().info("(pendent) Enviarem la consulta. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("(pendent) Enviarem la consulta. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 			consulta.updateEstat(EstatTipus.Processant);
 			consultaHelper.propagaCanviConsulta(consulta);
-			LoggerHelper.getInstance().info("(pendent) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("(pendent) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 
 			ResultatEnviamentPeticio resultat = enviarPeticioScsp(
 					consulta,
@@ -259,8 +259,8 @@ public class PeticioScspHelper {
 			procediment = procedimentRepository.findByEntitatAndCodiSia(entitat, procediment.getCodiSiaOrigen());
 		}
 		solicitud.setProcedimentCodi(
-				(procedimentServei.getProcedimentCodi() != null && !("".equalsIgnoreCase(procedimentServei.getProcedimentCodi())) ? 
-						procedimentServei.getProcedimentCodi() : 
+				(procedimentServei.getProcedimentCodi() != null && !("".equalsIgnoreCase(procedimentServei.getProcedimentCodi())) ?
+						procedimentServei.getProcedimentCodi() :
 						procediment.getCodi()));
 		solicitud.setProcedimentNom(procediment.getNom());
 		if (isUseAutoClasse(procedimentServei.getServei())) {
@@ -327,8 +327,8 @@ public class PeticioScspHelper {
 			procediment = procedimentRepository.findByEntitatAndCodiSia(entitat, procediment.getCodiSiaOrigen());
 		}
 		solicitud.setProcedimentCodi(
-				(procedimentServei.getProcedimentCodi() != null && !("".equalsIgnoreCase(procedimentServei.getProcedimentCodi())) ? 
-						procedimentServei.getProcedimentCodi() : 
+				(procedimentServei.getProcedimentCodi() != null && !("".equalsIgnoreCase(procedimentServei.getProcedimentCodi())) ?
+						procedimentServei.getProcedimentCodi() :
 						procediment.getCodi()));
 		solicitud.setProcedimentNom(procediment.getNom());
 		if (isUseAutoClasse(serveiCodi)) {
@@ -537,7 +537,7 @@ public class PeticioScspHelper {
 		ServeiConfig serveiConfig = serveiConfigRepository.findByServei(serveiCodi);
 		return serveiConfig != null && serveiConfig.isActivaGestioXsd();
 	}
-	
+
 	public boolean isIniDadesEspecifiques(String serveiCodi) {
 		ServeiConfig serveiConfig = serveiConfigRepository.findByServei(serveiCodi);
 		return serveiConfig != null && serveiConfig.isIniDadesEspecifiques();
@@ -637,7 +637,7 @@ public class PeticioScspHelper {
 			}
 		}
 		return dadesEspecifiques;
-		
+
 	}
 
 	private String getValorCampPeticioMultiple(

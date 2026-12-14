@@ -1,5 +1,6 @@
 package es.caib.pinbal.plugin.arxiu;
 
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import es.caib.pluginsib.arxiu.api.ArxiuException;
 import es.caib.pluginsib.arxiu.api.Carpeta;
 import es.caib.pluginsib.arxiu.api.ConsultaFiltre;
@@ -42,8 +43,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ArxiuPluginMock extends AbstractPluginProperties implements ArxiuPlugin {
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(logger);
+
 	public ArxiuPluginMock(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.ARXIU")));
 	}
 
 	private final Map<String, Expedient> expedients = new ConcurrentHashMap<>();
@@ -54,7 +58,7 @@ public class ArxiuPluginMock extends AbstractPluginProperties implements ArxiuPl
 		String uuid = UUID.randomUUID().toString();
 		expedient.setIdentificador(uuid);
 		expedients.put(uuid, expedient);
-		logger.debug("[MOCK] Creat expedient a l'arxiu (uuid=" + uuid + ", nom=" + expedient.getNom() + ")");
+		loggerPlugin.debug("[MOCK] Creat expedient a l'arxiu (uuid=" + uuid + ", nom=" + expedient.getNom() + ")");
 		return expedient;
 	}
 
@@ -76,7 +80,7 @@ public class ArxiuPluginMock extends AbstractPluginProperties implements ArxiuPl
 				}
 			}
 		}
-		logger.debug("[MOCK] Consulta d'expedients per nom '" + nomCercat + "': " + resultats.size() + " resultat(s)");
+		loggerPlugin.debug("[MOCK] Consulta d'expedients per nom '" + nomCercat + "': " + resultats.size() + " resultat(s)");
 		return new ConsultaResultat(resultats.size(), resultats);
 	}
 
@@ -88,7 +92,7 @@ public class ArxiuPluginMock extends AbstractPluginProperties implements ArxiuPl
 		String uuid = UUID.randomUUID().toString();
 		document.setIdentificador(uuid);
 		documents.put(uuid, document);
-		logger.debug("[MOCK] Creat document a l'arxiu (uuid=" + uuid + ", nom=" + document.getNom() + ", expedientUuid=" + expedientUuid + ")");
+		loggerPlugin.debug("[MOCK] Creat document a l'arxiu (uuid=" + uuid + ", nom=" + document.getNom() + ", expedientUuid=" + expedientUuid + ")");
 		return document;
 	}
 

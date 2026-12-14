@@ -1,11 +1,12 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.plugin.firmaservidor;
 
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.plugin.PluginMetricHelper;
 import es.caib.pinbal.plugin.SistemaExternException;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import org.fundaciobit.apisib.apifirmasimple.v1.ApiFirmaEnServidorSimple;
 import org.fundaciobit.apisib.apifirmasimple.v1.beans.FirmaSimpleAvailableProfile;
 import org.fundaciobit.apisib.apifirmasimple.v1.beans.FirmaSimpleCommonInfo;
@@ -28,16 +29,19 @@ import java.util.Properties;
 /**
  * Implementació del plugin de signatura emprant el portafirmes
  * de la CAIB desenvolupat per l'IBIT (PortaFIB).
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
-	public class FirmaSimpleServidorPluginPortafib extends AbstractPluginProperties implements FirmaServidorPlugin {
+public class FirmaSimpleServidorPluginPortafib extends AbstractPluginProperties implements FirmaServidorPlugin {
+
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(logger);
 
 	private static final String PROPERTIES_BASE = "plugin.firmaservidor.portafib.";
 
 	public FirmaSimpleServidorPluginPortafib(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
 		PluginMetricHelper.addEndpoint(IntegracioApp.PFI, getPropertyEndpoint());
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.FIRMASERV")));
 	}
 
 	@Override
@@ -73,7 +77,7 @@ import java.util.Properties;
             PluginMetricHelper.addErrorOperation(IntegracioApp.PFI);
 			throw new RuntimeException(e);
 		}
-	}  
+	}
 
 	protected FirmaSimpleSignatureResult internalSignDocument(
 			ApiFirmaEnServidorSimple api,
@@ -106,7 +110,7 @@ import java.util.Properties;
 		String administrationID = null;
 		String signerEmail = getPropertySignerEmail();
 
-		logger.debug("languageUI = |" + languageUI + "|");
+		loggerPlugin.debug("languageUI = |" + languageUI + "|");
 
 		FirmaSimpleCommonInfo commonInfo = new FirmaSimpleCommonInfo(perfil, languageUI, certificat, administrationID, signerEmail);
 		FirmaSimpleSignDocumentRequest signature = new FirmaSimpleSignDocumentRequest(commonInfo, fileInfoSignature);
@@ -124,9 +128,9 @@ import java.util.Properties;
 			case FirmaSimpleStatus.STATUS_CANCELLED: // = -2;
 				throw new SistemaExternException("S'ha cancel·lat el procés de firmat.");
 			case FirmaSimpleStatus.STATUS_FINAL_OK: // = 2;
-				logger.debug(" ===== RESULTAT  =========");
-				logger.debug(" ---- Signature [ " + fullResults.getSignID() + " ]");
-				logger.debug(FirmaSimpleSignedFileInfo.toString(fullResults.getSignedFileInfo()));
+				loggerPlugin.debug(" ===== RESULTAT  =========");
+				loggerPlugin.debug(" ---- Signature [ " + fullResults.getSignID() + " ]");
+				loggerPlugin.debug(FirmaSimpleSignedFileInfo.toString(fullResults.getSignedFileInfo()));
 				return fullResults;
 			default:
 				throw new SistemaExternException("Status de firma desconegut");
@@ -138,16 +142,16 @@ import java.util.Properties;
 		    final String languagesUI[] = new String[] { "ca", "es" };
 
 		    for (String languageUI : languagesUI) {
-		      logger.info(" ==== LanguageUI : " + languageUI + " ===========");
+		      loggerPlugin.info(" ==== LanguageUI : " + languageUI + " ===========");
 
 		      List<FirmaSimpleAvailableProfile> listProfiles = api.getAvailableProfiles(languageUI);
 		      if (listProfiles.size() == 0) {
-		        logger.info("NO HI HA PERFILS PER AQUEST USUARI APLICACIÓ");
+		        loggerPlugin.info("NO HI HA PERFILS PER AQUEST USUARI APLICACIÓ");
 		      } else {
 		        for (FirmaSimpleAvailableProfile ap : listProfiles) {
-		          logger.info("  + " + ap.getName() + ":");
-		          logger.info("      * Codi: " + ap.getCode());
-		          logger.info("      * Desc: " + ap.getDescription());
+		          loggerPlugin.info("  + " + ap.getName() + ":");
+		          loggerPlugin.info("      * Codi: " + ap.getCode());
+		          loggerPlugin.info("      * Desc: " + ap.getDescription());
 		        }
 		      }
 		    }

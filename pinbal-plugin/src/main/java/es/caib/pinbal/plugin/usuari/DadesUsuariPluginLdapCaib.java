@@ -6,6 +6,7 @@ package es.caib.pinbal.plugin.usuari;
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.plugin.PluginMetricHelper;
 import es.caib.pinbal.plugin.SistemaExternException;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import lombok.extern.slf4j.Slf4j;
 import org.fundaciobit.pluginsib.userinformation.SearchUsersResult;
 import org.fundaciobit.pluginsib.userinformation.UserInfo;
@@ -34,21 +35,24 @@ import java.util.Properties;
 @Slf4j
 public class DadesUsuariPluginLdapCaib extends LdapUserInformationPlugin implements DadesUsuariPlugin {
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(logger);
+
 	public DadesUsuariPluginLdapCaib(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
 		PluginMetricHelper.addEndpoint(IntegracioApp.USR, this.getProperty("pluginsib.userinformation.ldap.host_url"));
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.USUARIS")));
 	}
 
 	@Override
 	public DadesUsuari consultarAmbUsuariCodi(String usuariCodi) throws SistemaExternException {
 
-		logger.debug("Consulta de les dades de l'usuari LDAP CAIB (usuariCodi=" + usuariCodi + ")");
+		loggerPlugin.debug("Consulta de les dades de l'usuari LDAP CAIB (usuariCodi=" + usuariCodi + ")");
 		try {
 			long startTime = System.currentTimeMillis();
 			UserInfo userInfo = getUserInfoByUserName(usuariCodi);
 			var dadesUsuari = toDadesUsuari(userInfo, true);
 			PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - startTime);
-			logger.debug("Dades d'usuari " + dadesUsuari);
+			loggerPlugin.debug("Dades d'usuari " + dadesUsuari);
 			return dadesUsuari;
 		} catch (Exception ex) {
 			PluginMetricHelper.addErrorOperation(IntegracioApp.USR);
@@ -59,13 +63,13 @@ public class DadesUsuariPluginLdapCaib extends LdapUserInformationPlugin impleme
 	@Override
 	public DadesUsuari consultarAmbUsuariNif(String usuariNif) throws SistemaExternException {
 
-		logger.debug("Consulta de les dades de l'usuari LDAP CAIB (usuariCodi=" + usuariNif + ")");
+		loggerPlugin.debug("Consulta de les dades de l'usuari LDAP CAIB (usuariCodi=" + usuariNif + ")");
 		try {
 			long startTime = System.currentTimeMillis();
 			UserInfo userInfo = getUserInfoByAdministrationID(usuariNif);
 			var dadesUsuari = toDadesUsuari(userInfo, true);
 			PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - startTime);
-			logger.debug("Dades d'usuari " + dadesUsuari);
+			loggerPlugin.debug("Dades d'usuari " + dadesUsuari);
 			return dadesUsuari;
 		} catch (Exception ex) {
 			PluginMetricHelper.addErrorOperation(IntegracioApp.USR);
@@ -76,13 +80,13 @@ public class DadesUsuariPluginLdapCaib extends LdapUserInformationPlugin impleme
 	@Override
 	public DadesUsuari consultarAmbUsuariNom(String usuariNom) throws SistemaExternException {
 
-		logger.debug("Consulta de les dades de l'usuari LDAP CAIB (usuariNom=" + usuariNom + ")");
+		loggerPlugin.debug("Consulta de les dades de l'usuari LDAP CAIB (usuariNom=" + usuariNom + ")");
 		try {
 			long startTime = System.currentTimeMillis();
 			SearchUsersResult result = getUsersByPartialNameOrPartialSurnames(toContainsLdapFilterValue(usuariNom));
 			DadesUsuari dadesUsuari = firstDadesUsuari(result, true);
 			PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - startTime);
-			logger.debug("Dades d'usuari " + dadesUsuari);
+			loggerPlugin.debug("Dades d'usuari " + dadesUsuari);
 			return dadesUsuari;
 		} catch (Exception ex) {
 			PluginMetricHelper.addErrorOperation(IntegracioApp.USR);
@@ -93,7 +97,7 @@ public class DadesUsuariPluginLdapCaib extends LdapUserInformationPlugin impleme
 	@Override
 	public List<DadesUsuari> consultarAmbUsuariAny(String text) throws SistemaExternException {
 
-		logger.debug("Consulta de les dades dels usuaris LDAP CAIB (text=" + text + ")");
+		loggerPlugin.debug("Consulta de les dades dels usuaris LDAP CAIB (text=" + text + ")");
 		try {
 			long startTime = System.currentTimeMillis();
 			String filtreContingut = toContainsLdapFilterValue(text);
@@ -113,7 +117,7 @@ public class DadesUsuariPluginLdapCaib extends LdapUserInformationPlugin impleme
 	}
 
 	private String[] findRolsAmbCodi(String usuariCodi) throws Exception {
-		logger.debug("Consulta dels rols de l'usuari (usuariCodi=" + usuariCodi + ")");
+		loggerPlugin.debug("Consulta dels rols de l'usuari (usuariCodi=" + usuariCodi + ")");
 		long startTime = System.currentTimeMillis();
 		var info = getRolesByUsername(usuariCodi);
 		return info != null && info.getRoles() != null ? info.getRoles() : new String[]{};
@@ -122,7 +126,7 @@ public class DadesUsuariPluginLdapCaib extends LdapUserInformationPlugin impleme
 	@Override
 	public List<DadesUsuari> findAmbGrup(String grupCodi) throws SistemaExternException {
 
-		logger.debug("Consulta dels usuaris del grup LDAP CAIB (grupCodi=" + grupCodi + ")");
+		loggerPlugin.debug("Consulta dels usuaris del grup LDAP CAIB (grupCodi=" + grupCodi + ")");
 		try {
             long startTime = System.currentTimeMillis();
 			List<DadesUsuari> dadesUsuaris = new ArrayList<>();

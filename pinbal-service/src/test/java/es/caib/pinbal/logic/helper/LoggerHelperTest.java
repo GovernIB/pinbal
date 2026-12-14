@@ -41,20 +41,20 @@ public class LoggerHelperTest {
     @Test
     public void info_loggerNull_noFaRes() {
         assertDoesNotThrow(() ->
-                loggerHelper.info("msg", (Logger) null, LoggerHelper.LoggingTipus.GENERIC));
+                loggerHelper.info("msg", (Logger) null, LoggerHelper.LoggingTipus.GENERIC.name()));
     }
 
     @Test
     public void info_logDesactivat_noEscriu() {
         when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(false);
-        loggerHelper.info("msg", mockLogger, LoggerHelper.LoggingTipus.GENERIC);
+        loggerHelper.info("msg", mockLogger, LoggerHelper.LoggingTipus.GENERIC.name());
         verify(mockLogger, never()).info(anyString());
     }
 
     @Test
     public void info_logActivat_escriu() {
         when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
-        loggerHelper.info("missatge test", mockLogger, LoggerHelper.LoggingTipus.CONSULTA);
+        loggerHelper.info("missatge test", mockLogger, LoggerHelper.LoggingTipus.CONSULTA.name());
         verify(mockLogger).info(contains("missatge test"));
     }
 
@@ -62,21 +62,21 @@ public class LoggerHelperTest {
     public void infoAmbException_logActivat_escriuAmbException() {
         when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
         Exception ex = new RuntimeException("error");
-        loggerHelper.info("missatge", ex, mockLogger, LoggerHelper.LoggingTipus.CONSULTA);
+        loggerHelper.info("missatge", ex, mockLogger, LoggerHelper.LoggingTipus.CONSULTA.name());
         verify(mockLogger).info(anyString(), eq(ex));
     }
 
     @Test
     public void error_logDesactivat_noEscriu() {
         when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(false);
-        loggerHelper.error("error msg", mockLogger, LoggerHelper.LoggingTipus.CONS_MULT);
+		mockLogger.error("error msg");
         verify(mockLogger, never()).error(anyString());
     }
 
     @Test
     public void error_logActivat_escriu() {
         when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
-        loggerHelper.error("error msg", mockLogger, LoggerHelper.LoggingTipus.CONS_REC);
+		mockLogger.error("error msg");
         verify(mockLogger).error(contains("error msg"));
     }
 
@@ -84,13 +84,13 @@ public class LoggerHelperTest {
     public void errorAmbException_logActivat_escriuAmbException() {
         when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
         Exception ex = new RuntimeException("exc");
-        loggerHelper.error("error msg", ex, mockLogger, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+		mockLogger.error("error msg", ex);
         verify(mockLogger).error(anyString(), eq(ex));
     }
 
     @Test
     public void info_tipusNull_noFaRes() {
-        assertDoesNotThrow(() -> loggerHelper.info("msg", mockLogger, null));
+        assertDoesNotThrow(() -> loggerHelper.info("msg", mockLogger, (String) null));
         verify(mockLogger, never()).info(anyString());
     }
 

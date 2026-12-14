@@ -224,10 +224,10 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 
 	private final MutableAclService aclService;
 	private final PlatformTransactionManager transactionManager;
+	private final LoggerHelper loggerHelper;
 
 
-
-    private ConsultaService self;
+	private ConsultaService self;
     private ApplicationContext applicationContext;
 	private MessageSource messageSource;
 	private ScspHelper scspHelper;
@@ -282,7 +282,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	@Override
 	public ConsultaDto novaConsulta(
 			ConsultaDto consulta) throws ProcedimentServeiNotFoundException, ServeiNotAllowedException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei (codi=" + consulta.getServeiCodi() + "): " + consulta, log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("Executant consulta del servei (codi=" + consulta.getServeiCodi() + "): " + consulta, log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		String accioDescripcio = "Consulta del servei " + consulta.getServeiCodi();
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("codi", consulta.getServeiCodi());
@@ -293,7 +293,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				consulta.getProcedimentId(),
 				consulta.getServeiCodi());
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().error("No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			log.error("No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ")");
 			throw new ProcedimentServeiNotFoundException();
 		}
 		Procediment procediment = procedimentServei.getProcediment();
@@ -309,14 +309,14 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				entitat,
 				procediment,
 				consulta.getServeiCodi())) {
-			LoggerHelper.getInstance().error("L'usuari no te accés al servei (codi=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			log.error("L'usuari no te accés al servei (codi=" + auth.getName() + ")");
 			throw new ServeiNotAllowedException();
 		}
 		Consulta conslt = null;
 		String idPeticion = null;
 		try {
 			idPeticion = getScspHelper().generarIdPeticion(consulta.getServeiCodi());
-			LoggerHelper.getInstance().info("Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + consulta.getServeiCodi() + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + consulta.getServeiCodi() + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 			String titularDocumentTipus = null;
 			if (consulta.getTitularDocumentTipus() != null) {
 				titularDocumentTipus = consulta.getTitularDocumentTipus().toString();
@@ -343,9 +343,9 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			peticioScspHelper.processarIEmmagatzemarDadesEspecifiques(
 					conslt,
 					consulta.getDadesEspecifiques());
-			LoggerHelper.getInstance().info("Processades i emmagatzemades les dades especifiques. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("Processades i emmagatzemades les dades especifiques. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 			if (peticioScspHelper.isEnviarConsultaServei(conslt, false)) {
-				LoggerHelper.getInstance().info("Enviarem la consulta. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+				LoggerHelper.getInstance().info("Enviarem la consulta. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				conslt.updateEstat(EstatTipus.Processant);
 				ResultatEnviamentPeticio resultat = peticioScspHelper.enviarPeticioScsp(
 						conslt,
@@ -356,7 +356,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				if (resultat.getIdsSolicituds() != null && resultat.getIdsSolicituds().length > 0) {
 					conslt.updateScspSolicitudId(resultat.getIdsSolicituds()[0]);
 				}
-				LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+				LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				peticioScspHelper.updateEstatConsulta(conslt, resultat, accioParams);
 				if (resultat.isError()) {
 					integracioHelper.addAccioError(
@@ -379,9 +379,9 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				}
 			}
 			Consulta saved = consultaRepository.save(conslt);
-			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 			consultaHelper.propagaCreacioConsulta(saved);
-			LoggerHelper.getInstance().info("Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 			return dtoMappingHelper.getMapperFacade().map(
 					saved,
 					ConsultaDto.class);
@@ -400,7 +400,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	@Override
 	public ConsultaDto novaConsultaInit(
 			ConsultaDto consulta) throws ProcedimentServeiNotFoundException, ServeiNotAllowedException, ConsultaScspGeneracioException {
-		LoggerHelper.getInstance().info("Executant consulta del servei (init) (codi=" + consulta.getServeiCodi() + "): " + consulta, log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("Executant consulta del servei (init) (codi=" + consulta.getServeiCodi() + "): " + consulta, log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		String accioDescripcio = "Consulta del servei "  + consulta.getServeiCodi() + " (init)";
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("codi", consulta.getServeiCodi());
@@ -411,18 +411,18 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				consulta.getProcedimentId(),
 				consulta.getServeiCodi());
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().error("(init) No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			log.error("(init) No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ")");
 			throw new ProcedimentServeiNotFoundException();
 		}
 		if (!serveiHelper.isServeiPermesPerUsuari(
 				procedimentServei.getProcediment().getEntitat(),
 				procedimentServei.getProcediment(),
 				consulta.getServeiCodi())) {
-			LoggerHelper.getInstance().error("(init) L'usuari no te accés al servei (codi=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			log.error("(init) L'usuari no te accés al servei (codi=" + auth.getName() + ")");
 			throw new ServeiNotAllowedException();
 		}
 		String idPeticion = getScspHelper().generarIdPeticion(consulta.getServeiCodi());
-		LoggerHelper.getInstance().info("(init) Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + consulta.getServeiCodi() + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("(init) Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + consulta.getServeiCodi() + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 
 		Procediment procediment = procedimentServei.getProcediment();
 		Servei serveiScsp = procedimentServei.getServeiScsp();
@@ -463,9 +463,9 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						null).
 				build();
 		Consulta saved = consultaRepository.save(constl);
-		LoggerHelper.getInstance().info("(init) Consulta desada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("(init) Consulta desada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		consultaHelper.propagaCreacioConsulta(saved);
-		LoggerHelper.getInstance().info("(init) Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("(init) Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		return dtoMappingHelper.getMapperFacade().map(
 				saved,
 				ConsultaDto.class);
@@ -477,7 +477,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			Long consultaId,
 			ConsultaDto consulta) throws ProcedimentServeiNotFoundException, ConsultaNotFoundException, ConsultaScspException {
 		String idPeticion = consulta.getScspPeticionId();
-		LoggerHelper.getInstance().info("Executant consulta del servei (enviament) (idPeticion=" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+		LoggerHelper.getInstance().info("Executant consulta del servei (enviament) (idPeticion=" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		String accioDescripcio = "Consulta del servei " + consulta.getServeiCodi() + " (enviament)";
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("consultaId", consultaId.toString());
@@ -486,7 +486,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				consulta.getProcedimentId(),
 				consulta.getServeiCodi());
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().error("(enviament) No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ") per la peticio: " + idPeticion, log, LoggerHelper.LoggingTipus.CONSULTA);
+			log.error("(enviament) No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ") per la peticio: " + idPeticion);
 			throw new ProcedimentServeiNotFoundException();
 		}
 		accioParams.put("procediment", procedimentServei.getProcediment() != null ? procedimentServei.getProcediment().getCodi() + " - " + procedimentServei.getProcediment().getNom() : "");
@@ -500,19 +500,19 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			peticioScspHelper.processarIEmmagatzemarDadesEspecifiques(
 					conslt,
 					consulta.getDadesEspecifiques());
-			LoggerHelper.getInstance().info("(enviament) Processades i emmagatzemades les dades especifiques. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			LoggerHelper.getInstance().info("(enviament) Processades i emmagatzemades les dades especifiques. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 			if (peticioScspHelper.isEnviarConsultaServei(conslt, false)) {
-				LoggerHelper.getInstance().info("(enviament) Enviarem la consulta. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+				LoggerHelper.getInstance().info("(enviament) Enviarem la consulta. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				conslt.updateEstat(EstatTipus.Processant);
 				consultaHelper.propagaCanviConsulta(conslt);
-				LoggerHelper.getInstance().info("(enviament) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+				LoggerHelper.getInstance().info("(enviament) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				ResultatEnviamentPeticio resultat = peticioScspHelper.enviarPeticioScsp(
 						conslt,
 						Arrays.asList(peticioScspHelper.convertirEnSolicitud(conslt)),
 						true,
 						conslt.isRecobriment(),
 						getScspHelper());
-				LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+				LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				accioParams.put("idPeticion", idPeticion);
 				accioParams.put("idSolicitud", consulta.getScspSolicitudId());
 				accioParams.put("estat", "[" + resultat.getEstatCodi() + "] " + resultat.getEstatDescripcio());
@@ -551,15 +551,15 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	@Override
 	public ConsultaDto novaConsultaEstat(
 			Long consultaId) throws ConsultaNotFoundException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei (estat) (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("consultaId", consultaId.toString());
 		long t0 = System.currentTimeMillis();
 		Consulta consulta = consultaRepository.findById(consultaId).orElse(null);
 		if (consulta == null) {
-			LoggerHelper.getInstance().error("(estat) No s'ha trobat la consulta (id=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+			log.error("(estat) No s'ha trobat la consulta (id=" + consultaId + ")");
 			throw new ConsultaNotFoundException();
 		}
+		LoggerHelper.getInstance().info("Executant consulta del servei (estat) (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 		String idPeticion = consulta.getScspPeticionId();
 		String accioDescripcio = "Consulta del servei " + consulta.getServeiCodi() +" (estat)";
 		if (consulta.getProcedimentServei() != null) {
@@ -571,19 +571,19 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			// Si l'estat de la consulta és pendent aleshores voldrà dir que la petició encara no s'ha
 			// enviat i no te sentit refrescar el seu estat.
 			if (consulta.getEstat() != EstatTipus.Pendent) {
-				LoggerHelper.getInstance().info("(estat) Obtenir resultat enviament. ScspPeticionId (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+				LoggerHelper.getInstance().info("(estat) Obtenir resultat enviament. ScspPeticionId (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				ResultatEnviamentPeticio resultat = getScspHelper().recuperarResultatEnviamentPeticio(idPeticion);
 				if (resultat.getIdsSolicituds() != null && resultat.getIdsSolicituds().length > 0) {
 					consulta.updateScspSolicitudId(resultat.getIdsSolicituds()[0]);
 					consultaHelper.propagaCanviConsulta(consulta);
-					LoggerHelper.getInstance().info("(estat) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+					LoggerHelper.getInstance().info("(estat) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				}
 				// Si l'estat de la consulta és Error vol dir que l'error s'ha processat amb anterioritat
 				// i no és necessari actualitzar l'estat. Si l'estat s'actualitza segurament el posarà com
 				// a pendent i no seria l'estat correcte.
 				if (consulta.getEstat() != EstatTipus.Error) {
 					peticioScspHelper.updateEstatConsulta(consulta, resultat, accioParams);
-					LoggerHelper.getInstance().info("(estat) Estat actualitzat. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA);
+					LoggerHelper.getInstance().info("(estat) Estat actualitzat. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONSULTA.name(), consulta.getServeiCodi());
 				}
 
 			}
@@ -617,7 +617,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	@Override
 	public ConsultaDto novaConsultaMultiple(
 			ConsultaDto consulta) throws ValidacioDadesPeticioException, ProcedimentServeiNotFoundException, ServeiNotAllowedException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei (codi=" + consulta.getServeiCodi() + "): " + consulta, log, LoggerHelper.LoggingTipus.CONS_MULT);
+		LoggerHelper.getInstance().info("Executant consulta del servei (codi=" + consulta.getServeiCodi() + "): " + consulta, log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 		String accioDescripcio = "Consulta múltiple del servei " + consulta.getServeiCodi();
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("codi", consulta.getServeiCodi());
@@ -628,7 +628,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				consulta.getProcedimentId(),
 				consulta.getServeiCodi());
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().info("No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			log.error("No s'ha trobat el servei (codi=" + consulta.getServeiCodi() + ") del procediment (id=" + consulta.getProcedimentId() + ")");
 			throw new ProcedimentServeiNotFoundException();
 		}
 
@@ -645,7 +645,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				procedimentServei.getProcediment().getEntitat(),
 				procedimentServei.getProcediment(),
 				consulta.getServeiCodi())) {
-			LoggerHelper.getInstance().info("L'usuari no te accés al servei (codi=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			LoggerHelper.getInstance().info("L'usuari no te accés al servei (codi=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 			throw new ServeiNotAllowedException();
 		}
 		Consulta conslt = null;
@@ -673,16 +673,16 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					build();
 			conslt.updateEstat(EstatTipus.Pendent);
 			List<Solicitud> solicituds = peticioScspHelper.convertirEnMultiplesSolicituds(consulta, procedimentServei);
-			LoggerHelper.getInstance().info("Consulta convertida en múltiples solicituds (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			LoggerHelper.getInstance().info("Consulta convertida en múltiples solicituds (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 			ResultatEnviamentPeticio resultat = peticioScspHelper.enviarPeticioScsp(
 					conslt,
 					solicituds,
 					false,
 					conslt.isRecobriment(),
 					getScspHelper());
-			LoggerHelper.getInstance().info("Consulta enviada (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			LoggerHelper.getInstance().info("Consulta enviada (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 			peticioScspHelper.updateEstatConsulta(conslt, resultat, accioParams);
-			LoggerHelper.getInstance().info("Consulta actualitzat estat (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			LoggerHelper.getInstance().info("Consulta actualitzat estat (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 			if (resultat.isError()) {
 				integracioHelper.addAccioError(
 						idPeticion,
@@ -704,7 +704,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			}
 			Consulta saved = consultaRepository.save(conslt);
 			consultaHelper.propagaCreacioConsulta(saved);
-			LoggerHelper.getInstance().info("Consulta propagada (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			LoggerHelper.getInstance().info("Consulta propagada (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 			int solicitudIndex = 0;
 			for (Solicitud solicitud: solicituds) {
 				String titularDocumentTipus = null;
@@ -733,7 +733,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				peticioScspHelper.updateEstatConsulta(cs, resultat, null);
 				consultaRepository.save(cs);
 				consultaHelper.propagaCreacioConsulta(cs);
-				LoggerHelper.getInstance().info("Consulta individual propagada (idPeticio: " + cs.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+				LoggerHelper.getInstance().info("Consulta individual propagada (idPeticio: " + cs.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 			}
 			return dtoMappingHelper.getMapperFacade().map(
 					saved,
@@ -754,7 +754,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	public ConsultaDto novaConsultaRecobriment(
 			String serveiCodi,
 			RecobrimentSolicitudDto solicitud) throws EntitatNotFoundException, ProcedimentNotFoundException, ProcedimentServeiNotFoundException, ServeiNotAllowedException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (entitatCif=" + solicitud.getEntitatCif() + ", procedimentCodi=" + solicitud.getProcedimentCodi() + ", serveiCodi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (entitatCif=" + solicitud.getEntitatCif() + ", procedimentCodi=" + solicitud.getProcedimentCodi() + ", serveiCodi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 		String accioDescripcio = "Consulta del servei " + serveiCodi + " via recobriment";
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("entitatCif", solicitud.getEntitatCif());
@@ -766,19 +766,19 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		String procedimentCodi = solicitud.getProcedimentCodi();
 		Entitat entitat = entitatRepository.findByCif(entitatCif);
 		if (entitat == null) {
-			LoggerHelper.getInstance().error("No s'ha trobat l'entitat (entitatCif=" + entitatCif + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("No s'ha trobat l'entitat (entitatCif=" + entitatCif + ")");
 			throw new EntitatNotFoundException();
 		}
 		Procediment procediment = procedimentRepository.findByEntitatAndCodi(entitat, procedimentCodi);
 		if (procediment == null) {
-			LoggerHelper.getInstance().error("No s'ha trobat el procediment (entitatCif=" + entitatCif + ", procedimentCodi=" + procedimentCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("No s'ha trobat el procediment (entitatCif=" + entitatCif + ", procedimentCodi=" + procedimentCodi + ")");
 			throw new ProcedimentNotFoundException();
 		}
 		ProcedimentServei procedimentServei = procedimentServeiRepository.findByProcedimentIdAndServei(
 				procediment.getId(),
 				serveiCodi);
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().error("No s'ha trobat el servei (serveiCodi=" + serveiCodi + ") del procediment (id=" + procediment.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("No s'ha trobat el servei (serveiCodi=" + serveiCodi + ") del procediment (id=" + procediment.getId() + ")");
 			throw new ProcedimentServeiNotFoundException();
 		}
 
@@ -795,14 +795,14 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				entitat,
 				procediment,
 				serveiCodi)) {
-			LoggerHelper.getInstance().error("L'usuari no te accés al servei (usuari=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("L'usuari no te accés al servei (usuari=" + auth.getName() + ")");
 			throw new ServeiNotAllowedException();
 		}
 		Consulta conslt = null;
 		String idPeticion = null;
 		try {
 			idPeticion = getScspHelper().generarIdPeticion(serveiCodi);
-			LoggerHelper.getInstance().info("Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 			conslt = Consulta.getBuilder(
 							idPeticion,
 							solicitud.getFuncionariNom(),
@@ -851,7 +851,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					log.error("No s'ha pogut generar el json de dades específiques a partir de l'xml.", e);
 				}
 			}
-			LoggerHelper.getInstance().info("Solicitud generada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("Solicitud generada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 			ResultatEnviamentPeticio resultat = peticioScspHelper.enviarPeticioScsp(
 					conslt,
 					Arrays.asList(solicitudEnviar),
@@ -861,7 +861,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			if (resultat.getIdsSolicituds() != null && resultat.getIdsSolicituds().length > 0) {
 				conslt.updateScspSolicitudId(resultat.getIdsSolicituds()[0]);
 			}
-			LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 			peticioScspHelper.updateEstatConsulta(conslt, resultat, accioParams);
 			if (resultat.isError()) {
 				integracioHelper.addAccioError(
@@ -883,9 +883,9 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						System.currentTimeMillis() - t0);
 			}
 			Consulta saved = consultaRepository.save(conslt);
-			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 			consultaHelper.propagaCreacioConsulta(saved);
-			LoggerHelper.getInstance().info("Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 			ConsultaDto resposta = dtoMappingHelper.getMapperFacade().map(
 					saved,
 					ConsultaDto.class);
@@ -948,7 +948,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	public ConsultaDto novaConsultaRecobrimentInit(
 			String serveiCodi,
 			RecobrimentSolicitudDto solicitud) throws EntitatNotFoundException, ProcedimentNotFoundException, ProcedimentServeiNotFoundException, ServeiNotAllowedException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (init) (entitatCif=" + solicitud.getEntitatCif() + ", procedimentCodi=" + solicitud.getProcedimentCodi() + ", serveiCodi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (init) (entitatCif=" + solicitud.getEntitatCif() + ", procedimentCodi=" + solicitud.getProcedimentCodi() + ", serveiCodi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 		String accioDescripcio = "Consulta del servei " + serveiCodi + " via recobriment (init)";
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("entitatCif", solicitud.getEntitatCif());
@@ -958,7 +958,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		copiarPropertiesToDb();
 		Entitat entitat = entitatRepository.findByCif(solicitud.getEntitatCif());
 		if (entitat == null) {
-			LoggerHelper.getInstance().error("(init) No s'ha trobat l'entitat (entitatCif=" + solicitud.getEntitatCif() + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("(init) No s'ha trobat l'entitat (entitatCif=" + solicitud.getEntitatCif() + ")");
 			throw new EntitatNotFoundException();
 		}
 		Procediment procediment = procedimentRepository.findByEntitatAndCodi(entitat, solicitud.getProcedimentCodi());
@@ -966,14 +966,14 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			procediment = procedimentRepository.findByEntitatAndCodiSia(entitat, solicitud.getProcedimentCodi());
 		}
 		if (procediment == null) {
-			LoggerHelper.getInstance().error("(init) No s'ha trobat el procediment (entitatCif=" + solicitud.getEntitatCif() + ", procedimentCodi=" + solicitud.getProcedimentCodi() + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("(init) No s'ha trobat el procediment (entitatCif=" + solicitud.getEntitatCif() + ", procedimentCodi=" + solicitud.getProcedimentCodi() + ")");
 			throw new ProcedimentNotFoundException();
 		}
 		ProcedimentServei procedimentServei = procedimentServeiRepository.findByProcedimentIdAndServei(
 				procediment.getId(),
 				serveiCodi);
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().error("(init) No s'ha trobat el servei (serveiCodi=" + serveiCodi + ") del procediment (id=" + procediment.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("(init) No s'ha trobat el servei (serveiCodi=" + serveiCodi + ") del procediment (id=" + procediment.getId() + ")");
 			throw new ProcedimentServeiNotFoundException();
 		}
 
@@ -989,11 +989,11 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				entitat,
 				procediment,
 				serveiCodi)) {
-			LoggerHelper.getInstance().error("(init) L'usuari no te accés al servei (usuari=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("(init) L'usuari no te accés al servei (usuari=" + auth.getName() + ")");
 			throw new ServeiNotAllowedException();
 		}
 		String idPeticion = getScspHelper().generarIdPeticion(serveiCodi);
-		LoggerHelper.getInstance().info("(init) Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+		LoggerHelper.getInstance().info("(init) Generada idPeticio (" + idPeticion + ") per consulta del servei (codi=" + serveiCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 		integracioHelper.addAccioOk(
 				idPeticion,
 				IntegracioHelper.INTCODI_SERVEIS_SCSP,
@@ -1030,9 +1030,9 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			}
 		}
 		Consulta saved = consultaRepository.save(conslt);
-		LoggerHelper.getInstance().info("(init) Consulta desada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+		LoggerHelper.getInstance().info("(init) Consulta desada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 		consultaHelper.propagaCreacioConsulta(saved);
-		LoggerHelper.getInstance().info("(init) Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+		LoggerHelper.getInstance().info("(init) Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
 		ConsultaDto resposta = dtoMappingHelper.getMapperFacade().map(
 				saved,
 				ConsultaDto.class);
@@ -1044,16 +1044,15 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	public void novaConsultaRecobrimentEnviament(
 			Long consultaId,
 			RecobrimentSolicitudDto solicitud) throws ConsultaNotFoundException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (enviament) (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("consultaId", consultaId.toString());
 		long t0 = System.currentTimeMillis();
 		Consulta consulta = consultaRepository.findById(consultaId).orElse(null);
 		if (consulta == null) {
 			log.debug("No s'ha trobat la consulta (id=" + consultaId + ")");
-			LoggerHelper.getInstance().error("(enviament) No s'ha trobat la consulta (id=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
 			throw new ConsultaNotFoundException();
 		}
+		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (enviament) (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), consulta.getServeiCodi());
 		String idPeticion = consulta.getScspPeticionId();
 		String accioDescripcio = "Consulta del servei " + consulta.getServeiCodi() + " via recobriment (enviament)";
 		ProcedimentServei procedimentServei = consulta.getProcedimentServei();
@@ -1086,14 +1085,14 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					getScspHelper());
 			consulta.updateEstat(EstatTipus.Processant);
 			consultaHelper.propagaCanviConsulta(consulta);
-			LoggerHelper.getInstance().info("(enviament) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("(enviament) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), consulta.getServeiCodi());
 			ResultatEnviamentPeticio resultat = peticioScspHelper.enviarPeticioScsp(
 					consulta,
 					Arrays.asList(solicitudEnviar),
 					true,
 					consulta.isRecobriment(),
 					getScspHelper());
-			LoggerHelper.getInstance().info("(enviament) Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			LoggerHelper.getInstance().info("(enviament) Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), consulta.getServeiCodi());
 			accioParams.put("idPeticion", idPeticion);
 			accioParams.put("idSolicitud", consulta.getScspSolicitudId());
 			accioParams.put("estat", "[" + resultat.getEstatCodi() + "] " + resultat.getEstatDescripcio());
@@ -1131,15 +1130,15 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	@Override
 	public ConsultaDto novaConsultaRecobrimentEstat(
 			Long consultaId) throws ConsultaNotFoundException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (estat) (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("consultaId", consultaId.toString());
 		long t0 = System.currentTimeMillis();
 		Consulta consulta = consultaRepository.findById(consultaId).orElse(null);
 		if (consulta == null) {
-			LoggerHelper.getInstance().error("(estat) No s'ha trobat la consulta (id=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+			log.error("(estat) No s'ha trobat la consulta (id=" + consultaId + ")");
 			throw new ConsultaNotFoundException();
 		}
+		LoggerHelper.getInstance().info("Executant consulta del servei via recobriment (estat) (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), consulta.getServeiCodi());
 		String idPeticion = consulta.getScspPeticionId();
 		String accioDescripcio = "Consulta del servei " + consulta.getServeiCodi() + " via recobriment (estat)";
 		if (consulta.getProcedimentServei() != null) {
@@ -1152,14 +1151,14 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			if (resultat.getIdsSolicituds() != null && resultat.getIdsSolicituds().length > 0) {
 				consulta.updateScspSolicitudId(resultat.getIdsSolicituds()[0]);
 				consultaHelper.propagaCanviConsulta(consulta);
-				LoggerHelper.getInstance().info("(estat) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+				LoggerHelper.getInstance().info("(estat) Consulta canvi propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), consulta.getServeiCodi());
 			}
 			// Si l'estat de la consulta és Error vol dir que l'error s'ha processat amb anterioritat
 			// i no és necessari actualitzar l'estat. Si l'estat s'actualitza segurament el posarà com
 			// a pendent i no seria l'estat correcte.
 			if (consulta.getEstat() != EstatTipus.Error) {
 				peticioScspHelper.updateEstatConsulta(consulta, resultat, accioParams);
-				LoggerHelper.getInstance().info("(estat) Estat actualitzat. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC);
+				LoggerHelper.getInstance().info("(estat) Estat actualitzat. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), consulta.getServeiCodi());
 			}
 			integracioHelper.addAccioOk(
 					idPeticion,
@@ -1199,7 +1198,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	public ConsultaDto novaConsultaRecobrimentMultiple(
 			String serveiCodi,
 			List<RecobrimentSolicitudDto> solicituds) throws EntitatNotFoundException, ProcedimentNotFoundException, ProcedimentServeiNotFoundException, ServeiNotAllowedException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Executant consulta múltiple del servei via recobriment (serveiCodi=" + serveiCodi + ", solicituds=" + ((solicituds != null) ? solicituds.size() : "") + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+		LoggerHelper.getInstance().info("Executant consulta múltiple del servei via recobriment (serveiCodi=" + serveiCodi + ", solicituds=" + ((solicituds != null) ? solicituds.size() : "") + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 		String accioDescripcio = "Consulta múltiple del servei " + serveiCodi + " via recobriment";
 		Map<String, String> accioParams = new HashMap<String, String>();
 		accioParams.put("serveiCodi", serveiCodi);
@@ -1214,19 +1213,19 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		String departamentNom = primeraSolicitud.getDepartamentNom();
 		Entitat entitat = entitatRepository.findByCif(entitatCif);
 		if (entitat == null) {
-			LoggerHelper.getInstance().error("No s'ha trobat l'entitat (entitatCif=" + entitatCif + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			log.error("No s'ha trobat l'entitat (entitatCif=" + entitatCif + ")");
 			throw new EntitatNotFoundException();
 		}
 		Procediment procediment = procedimentRepository.findByEntitatAndCodi(entitat, procedimentCodi);
 		if (procediment == null) {
-			LoggerHelper.getInstance().error("No s'ha trobat el procediment (entitatCif=" + entitatCif + ", procedimentCodi=" + procedimentCodi + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			log.error("No s'ha trobat el procediment (entitatCif=" + entitatCif + ", procedimentCodi=" + procedimentCodi + ")");
 			throw new ProcedimentNotFoundException();
 		}
 		ProcedimentServei procedimentServei = procedimentServeiRepository.findByProcedimentIdAndServei(
 				procediment.getId(),
 				serveiCodi);
 		if (procedimentServei == null || !procedimentServei.isActiu()) {
-			LoggerHelper.getInstance().error("No s'ha trobat el servei (serveiCodi=" + serveiCodi + ") del procediment (id=" + procediment.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			log.error("No s'ha trobat el servei (serveiCodi=" + serveiCodi + ") del procediment (id=" + procediment.getId() + ")");
 			throw new ProcedimentServeiNotFoundException();
 		}
 
@@ -1242,7 +1241,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				entitat,
 				procediment,
 				serveiCodi)) {
-			LoggerHelper.getInstance().error("L'usuari no te accés al servei (usuari=" + auth.getName() + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			log.error("L'usuari no te accés al servei (usuari=" + auth.getName() + ")");
 			throw new ServeiNotAllowedException();
 		}
 		Consulta conslt = null;
@@ -1294,16 +1293,16 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						getScspHelper());
 				solicitudsEnviar.add(solicitudEnviar);
 			}
-			LoggerHelper.getInstance().info("Solicitud generada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			LoggerHelper.getInstance().info("Solicitud generada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 			ResultatEnviamentPeticio resultat = peticioScspHelper.enviarPeticioScsp(
 					conslt,
 					solicitudsEnviar,
 					false,
 					conslt.isRecobriment(),
 					getScspHelper());
-			LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			LoggerHelper.getInstance().info("Consulta realitzada. Estat del resultat: " + resultat.getEstatCodi() + ". idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 			peticioScspHelper.updateEstatConsulta(conslt, resultat, accioParams);
-			LoggerHelper.getInstance().info("Consulta actualitzat estat (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			LoggerHelper.getInstance().info("Consulta actualitzat estat (idPeticio: " + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 			if (resultat.isError()) {
 				integracioHelper.addAccioError(
 						idPeticion,
@@ -1324,9 +1323,9 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						System.currentTimeMillis() - t0);
 			}
 			Consulta saved = consultaRepository.save(conslt);
-			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 			consultaHelper.propagaCreacioConsulta(saved);
-			LoggerHelper.getInstance().info("Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+			LoggerHelper.getInstance().info("Consulta propagada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 			int solicitudIndex = 0;
 			for (RecobrimentSolicitudDto solicitud: solicituds) {
 				String titularDocumentTipus = null;
@@ -1356,7 +1355,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				peticioScspHelper.updateEstatConsulta(cs, resultat, null);
 				consultaRepository.save(cs);
 				consultaHelper.propagaCreacioConsulta(cs);
-				LoggerHelper.getInstance().info("Consulta individual propagada (idPeticio: " + cs.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT);
+				LoggerHelper.getInstance().info("Consulta individual propagada (idPeticio: " + cs.getId() + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
 			}
 			ConsultaDto resposta = dtoMappingHelper.getMapperFacade().map(
 					saved,
@@ -2389,12 +2388,12 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 	@Override
 	public void recuperarRespostaConsultaMultiple(
 			Long consultaId) throws ConsultaNotFoundException, ConsultaScspException {
-		LoggerHelper.getInstance().info("Recuperant manualment la resposta d'una consulta múltiple (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
 		Consulta consulta = consultaRepository.findById(consultaId).orElse(null);
 		if (consulta == null || !consulta.isMultiple()) {
-			LoggerHelper.getInstance().error("No s'ha trobat la consulta múltiple per recuperar la resposta (id=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			log.error("No s'ha trobat la consulta múltiple per recuperar la resposta (id=" + consultaId + ")");
 			throw new ConsultaNotFoundException();
 		}
+		LoggerHelper.getInstance().info("Recuperant manualment la resposta d'una consulta múltiple (consultaId=" + consultaId + ")", log, LoggerHelper.LoggingTipus.CONS_MULT.name(), consulta.getServeiCodi());
 		// El delegat no és un rol global: cal comprovar que la consulta pertany a l'usuari (llevat que
 		// sigui administrador). Sense aquesta comprovació qualsevol usuari autenticat podria recuperar la
 		// resposta de qualsevol consulta múltiple pel seu id.
@@ -2402,7 +2401,7 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		boolean isAdmin = auth != null && auth.getAuthorities() != null && auth.getAuthorities().stream()
 				.anyMatch(a -> "PBL_ADMIN".equals(a.getAuthority()));
 		if (!isAdmin && (auth == null || !auth.getName().equals(consulta.getCreatedBy().orElseThrow().getCodi()))) {
-			LoggerHelper.getInstance().error("La consulta múltiple (id=" + consultaId + ") no pertany a aquest usuari", log, LoggerHelper.LoggingTipus.CONS_MULT);
+			log.error("La consulta múltiple (id=" + consultaId + ") no pertany a aquest usuari");
 			throw new ConsultaNotFoundException();
 		}
 		if (!EstatTipus.Processant.equals(consulta.getEstat())) {
@@ -2672,7 +2671,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 
 		try {
 
-			log.debug("Iniciant procés de syncExplotacioDadesConvocatories. Data: " + data);
+			loggerHelper.info("Iniciant procés de syncExplotacioDadesConvocatories. Data: " + data, log, IntegracioHelper.INTCODI_EXPLOTACIO);
+//			log.debug("Iniciant procés de syncExplotacioDadesConvocatories. Data: " + data);
 			if (data == null) data = ahir();
 
 			ExplotTempsEntity ete = explotTempsRepository.findFirstByData(data(data));
@@ -2687,7 +2687,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 			List<ExplotConsultaDimensioEntity> dimensions = obtenirDimensions();
 			actualitzarDadesConsultes(ete, dimensions);
 
-			log.debug("Finalitzant procés de syncExplotacioDadesConvocatories, guardant a monitor de integracions.");
+			loggerHelper.info("Finalitzant procés de syncExplotacioDadesConvocatories, guardant a monitor de integracions.", log, IntegracioHelper.INTCODI_EXPLOTACIO);
+//			log.debug("Finalitzant procés de syncExplotacioDadesConvocatories, guardant a monitor de integracions.");
 
 			integracioHelper.addAccioOk(
 					IntegracioHelper.INTCODI_EXPLOTACIO,
@@ -2696,7 +2697,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0);
 
-			log.debug("Finalitzat procés de generarDadesExplotacio.");
+			loggerHelper.info("Finalitzat procés de generarDadesExplotacio.", log, IntegracioHelper.INTCODI_EXPLOTACIO);
+//			log.debug("Finalitzat procés de generarDadesExplotacio.");
 		} catch (Exception ex) {
 			integracioHelper.addAccioError(
 					IntegracioHelper.INTCODI_EXPLOTACIO,

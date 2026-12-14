@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.service;
 
@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.caib.pinbal.logic.helper.ConfigHelper;
 import es.caib.pinbal.logic.helper.IntegracioHelper;
+import es.caib.pinbal.logic.helper.LoggerHelper;
 import es.caib.pinbal.logic.intf.dto.IdiomaEnumDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioAccioTipusEnumDto;
 import es.caib.pinbal.logic.intf.service.DadesExternesService;
@@ -36,7 +37,7 @@ import java.util.Map;
 /**
  * Implementació dels mètodes per obtenir dades de fonts
  * externes.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -46,11 +47,13 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 
 	private final ConfigHelper configHelper;
     private final IntegracioHelper integracioHelper;
+	private final LoggerHelper loggerHelper;
 
 	@Cacheable(value = "paisos", key = "#idioma")
 	@Override
 	public List<Pais> findPaisos(IdiomaEnumDto idioma) {
-		log.debug("Cercant tots els paisos");
+		loggerHelper.info("Cercant tots els paisos", log, IntegracioHelper.INTCODI_DADES_COMUNS);
+//		log.debug("Cercant tots els paisos");
 		if (idioma == null) {
 			idioma = IdiomaEnumDto.CA;
 		}
@@ -130,7 +133,8 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 	@Cacheable(value = "provincies", key = "#idioma")
 	@Override
 	public List<Provincia> findProvincies(IdiomaEnumDto idioma) {
-		log.debug("Cercant totes les províncies");
+		loggerHelper.info("Cercant totes les províncies", log, IntegracioHelper.INTCODI_DADES_COMUNS);
+//		log.debug("Cercant totes les províncies");
 
 		if (idioma == null) {
 			idioma = IdiomaEnumDto.CA;
@@ -210,7 +214,8 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 	@Override
 	@Cacheable(value = "municipis", key = "#provinciaCodi")
 	public List<Municipi> findMunicipisPerProvincia(String provinciaCodi) {
-		log.debug("Cercant els municipis de la província (provinciaCodi=" + provinciaCodi + ")");
+		loggerHelper.info("Cercant els municipis de la província (provinciaCodi=" + provinciaCodi + ")", log, IntegracioHelper.INTCODI_DADES_COMUNS);
+//		log.debug("Cercant els municipis de la província (provinciaCodi=" + provinciaCodi + ")");
 		List<Municipi> municipis = new ArrayList<>();
 
         // Dades per el monitor

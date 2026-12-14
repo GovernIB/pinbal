@@ -115,6 +115,8 @@ public class UsuariControllerTest {
 
     @Test
     public void saveAmbErrorsTornaAlFormulari() throws Exception {
+		UsuariDto usuari = new UsuariDto();
+		when(usuariService.getUsuariActual()).thenReturn(usuari);
         stubEmplenaModelUsuariNormal();
         UsuariCommand command = new UsuariCommand();
         BindingResult bindingResult = new BeanPropertyBindingResult(command, "command");
