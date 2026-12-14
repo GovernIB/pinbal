@@ -313,6 +313,13 @@ public class SubsistemaMetricHelper {
 
     public static List<IntegracioSalut> getIntegracionsSalut() {
         List<IntegracioSalut> integracionsSalut = new ArrayList<>();
+		Map<String, IntegracioPeticions> peticionsMap = new HashMap<>();
+		var totalOk = 0L;
+		var totalError = 0L;
+		var peticionsOkUltimPeriode = 0L;
+		var peticionsErrorUltimPeriode = 0L;
+		var totalTempsMig = 0;
+		var tempsMigUltimPeriode = 0;
 
         for (Map.Entry<String, Metrics> metricaEntry : METRICS.entrySet()) {
             String integracio = metricaEntry.getKey();
@@ -329,12 +336,28 @@ public class SubsistemaMetricHelper {
                     .peticionsOkUltimPeriode(metrica.getPeriodeSuccess())
                     .peticionsErrorUltimPeriode(metrica.getPeriodeError())
                     .tempsMigUltimPeriode(metrica.getPeriodeMean());
-            integracionsSalut.add(new IntegracioSalut()
-                    .codi(integracio)
-                    .latencia(metrica.getPeriodeMean())
-                    .estat(metrica.getEstatPeriode())
-                    .peticions(integracioPeticions));
+
+			peticionsMap.put(integracio, integracioPeticions);
+			totalOk += integracioPeticions.getTotalOk();
+			totalError += integracioPeticions.getTotalError();
+			peticionsOkUltimPeriode += integracioPeticions.getPeticionsOkUltimPeriode();
+			peticionsErrorUltimPeriode += integracioPeticions.getPeticionsErrorUltimPeriode();
+			totalTempsMig += integracioPeticions.getTotalTempsMig();
+			tempsMigUltimPeriode += integracioPeticions.getTempsMigUltimPeriode();
         }
+
+		if (!peticionsMap.isEmpty()) {
+			var peticions = new IntegracioPeticions()
+				.totalOk(totalOk)
+				.totalError(totalError)
+				.peticionsOkUltimPeriode(peticionsOkUltimPeriode)
+				.totalTempsMig(totalTempsMig)
+				.peticionsErrorUltimPeriode(peticionsErrorUltimPeriode)
+				.peticionsPerEntorn(peticionsMap)
+				.tempsMigUltimPeriode(tempsMigUltimPeriode);
+
+			integracionsSalut.add(new IntegracioSalut().codi("SCSP").peticions(peticions));
+		}
 
         resetLocalTimers(false);
         return integracionsSalut;
