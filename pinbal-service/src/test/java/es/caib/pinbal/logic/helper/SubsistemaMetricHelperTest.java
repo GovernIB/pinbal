@@ -59,7 +59,7 @@ public class SubsistemaMetricHelperTest {
 
     @Test
     public void getMetrica_crearNovaMetrica_retornaMetrica() {
-        assertNotNull(SubsistemaMetricHelper.getMetrica("TEST_SUBSISTEMA"));
+        assertNotNull(SubsistemaMetricHelper.getSubsistema("TEST_SUBSISTEMA"));
     }
 
     @Test

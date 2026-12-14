@@ -3,20 +3,15 @@ package es.caib.pinbal.logic.helper;
 import com.codahale.metrics.Counter;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
-import es.caib.comanda.model.server.monitoring.EstatSalutEnum;
-import es.caib.comanda.model.server.monitoring.IntegracioPeticions;
-import es.caib.comanda.model.server.monitoring.IntegracioSalut;
-import es.caib.comanda.model.server.monitoring.SubsistemaSalut;
+import es.caib.comanda.model.server.monitoring.*;
 import es.caib.comanda.ms.salut.helper.EstatHelper;
 import es.caib.pinbal.plugin.LastRequestsFifo;
 import lombok.Builder;
 import lombok.Getter;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.annotation.PostConstruct;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 //@Component
@@ -27,10 +22,12 @@ public class SubsistemaMetricHelper {
     private static final MetricRegistry registry = new MetricRegistry();
     private static MetricRegistry localRegistry = new MetricRegistry();
 
-    private static final Map<String, Metrics> METRICS = new HashMap<>();
+    private static final Map<String, Metrics> subsistemes = new HashMap<>();
+    private static final Map<String, Metrics> servei = new HashMap<>();
+    private static final Map<String, Metrics> backoffice = new HashMap<>();
     static {
         for (SubsistemesEnum s : SubsistemesEnum.values()) {
-            getMetrica(s.name());
+            getSubsistema(s.name());
         }
     }
 
@@ -163,48 +160,74 @@ public class SubsistemaMetricHelper {
     @PostConstruct
     public void init() {
         for (SubsistemesEnum s : SubsistemesEnum.values()) {
-            getMetrica(s.name());
+			getSubsistema(s.name());
         }
     }
 
-    public static Metrics getMetrica(String subsistema) {
-        Metrics metrica = METRICS.get(subsistema);
+	protected static Metrics getSubsistema(String subsistema) {
+		return getMetrica(subsistemes, subsistema);
+	}
+	protected static Metrics getServei(String subsistema) {
+		return getMetrica(servei, subsistema);
+	}
+	protected static Metrics getBackoffice(String subsistema) {
+		return getMetrica(backoffice, subsistema);
+	}
+
+	private static Metrics getMetrica(Map<String, Metrics> map, String subsistema) {
+        Metrics metrica = map.get(subsistema);
         if (metrica == null) {
             metrica = new Metrics(subsistema);
-            METRICS.put(subsistema, metrica);
+            map.put(subsistema, metrica);
         }
 
         return metrica;
     }
 
-    private static void resetLocalTimers(boolean subsistemes) {
+    private static void resetLocalTimers(boolean sub) {
+		Map<String, Metrics> METRICS = new HashMap<>();
+		if (sub) {
+			METRICS.putAll(subsistemes);
+		} else {
+			METRICS.putAll(servei);
+			METRICS.putAll(backoffice);
+		}
+
         for (Map.Entry<String, Metrics> metricaEntry : METRICS.entrySet()) {
-            if (isSubsistema(metricaEntry.getKey()) == subsistemes) {
-                metricaEntry.getValue().resetLocalTimers();
-            }
+			metricaEntry.getValue().resetLocalTimers();
         }
     }
 
     public static void addSuccessOperation(String subsistema, long duracio) {
-        getMetrica(subsistema).addSuccess(duracio);
+        addSuccessOperation(subsistema, null, duracio);
     }
 
     public static void addSuccessOperation(String subsistema, String servei, long duracio) {
-        getMetrica(subsistema).addSuccess(duracio);
+		getSubsistema(subsistema).addSuccess(duracio);
         if (servei != null && !servei.trim().isEmpty()) {
-            getMetrica(servei).addSuccess(duracio);
+            getServei(servei).addSuccess(duracio);
         }
+
+		String user = SecurityContextHolder.getContext().getAuthentication().getName();
+		if (user != null && !user.trim().isEmpty()) {
+			getBackoffice(user).addSuccess(duracio);
+		}
     }
 
     public static void addErrorOperation(String subsistema) {
-        getMetrica(subsistema).addError();
+		addErrorOperation(subsistema, null);
     }
 
     public static void addErrorOperation(String subsistema, String servei) {
-        getMetrica(subsistema).addError();
+		getSubsistema(subsistema).addError();
         if (servei != null && !servei.trim().isEmpty()) {
-            getMetrica(servei).addError();
+            getServei(servei).addError();
         }
+
+		String user = SecurityContextHolder.getContext().getAuthentication().getName();
+		if (user != null && !user.trim().isEmpty()) {
+			getBackoffice(user).addError();
+		}
     }
 
 
@@ -220,14 +243,10 @@ public class SubsistemaMetricHelper {
     private static List<SubsistemaSalut> getSubsistemesSalut() {
         List<SubsistemaSalut> subsistemasSalut = new ArrayList<>();
 
-        for (Map.Entry<String, Metrics> metricaEntry : METRICS.entrySet()) {
+        for (Map.Entry<String, Metrics> metricaEntry : subsistemes.entrySet()) {
 
             String subsistema = metricaEntry.getKey();
             Metrics metrica = metricaEntry.getValue();
-
-            if (!isSubsistema(subsistema)) {
-                continue;
-            }
 
             subsistemasSalut.add(new SubsistemaSalut()
                     .codi(subsistema)
@@ -311,8 +330,32 @@ public class SubsistemaMetricHelper {
         return estatSubsistemes;
     }
 
+	public static Map<String, IntegracioInfo> getIntegracions() {
+		Map<String, IntegracioInfo> integracions = new LinkedHashMap<>();
+
+		integracions.put("SCSP", new IntegracioInfo("SCSP", "Serveis SCSP"));
+		integracions.put("CLI", new IntegracioInfo("CLI", "Aplicacions client"));
+		return integracions;
+	}
+
     public static List<IntegracioSalut> getIntegracionsSalut() {
         List<IntegracioSalut> integracionsSalut = new ArrayList<>();
+
+		IntegracioSalut integracioServei = getIntegracionSalut("SCSP", servei);
+		if (integracioServei != null) {
+			integracionsSalut.add(integracioServei);
+		}
+
+		IntegracioSalut integracioBackoffice = getIntegracionSalut("CLI", backoffice);
+		if (integracioBackoffice != null) {
+			integracionsSalut.add(integracioBackoffice);
+		}
+
+        resetLocalTimers(false);
+        return integracionsSalut;
+    }
+    private static IntegracioSalut getIntegracionSalut(String codi, Map<String, Metrics> map) {
+        IntegracioSalut integracioSalut = null;
 		Map<String, IntegracioPeticions> peticionsMap = new HashMap<>();
 		var totalOk = 0L;
 		var totalError = 0L;
@@ -321,13 +364,9 @@ public class SubsistemaMetricHelper {
 		var totalTempsMig = 0;
 		var tempsMigUltimPeriode = 0;
 
-        for (Map.Entry<String, Metrics> metricaEntry : METRICS.entrySet()) {
+        for (Map.Entry<String, Metrics> metricaEntry : map.entrySet()) {
             String integracio = metricaEntry.getKey();
             Metrics metrica = metricaEntry.getValue();
-
-            if (isSubsistema(integracio)) {
-                continue;
-            }
 
             IntegracioPeticions integracioPeticions = new IntegracioPeticions()
                     .totalOk(metrica.getTotalSuccess())
@@ -356,11 +395,11 @@ public class SubsistemaMetricHelper {
 				.peticionsPerEntorn(peticionsMap)
 				.tempsMigUltimPeriode(tempsMigUltimPeriode);
 
-			integracionsSalut.add(new IntegracioSalut().codi("SCSP").peticions(peticions));
+			integracioSalut = new IntegracioSalut().codi(codi).peticions(peticions);
 		}
 
         resetLocalTimers(false);
-        return integracionsSalut;
+        return integracioSalut;
     }
 
     private static boolean isSubsistema(String codi) {

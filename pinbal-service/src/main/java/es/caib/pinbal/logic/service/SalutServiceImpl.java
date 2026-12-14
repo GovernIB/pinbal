@@ -86,7 +86,7 @@ public class SalutServiceImpl implements SalutService {
                     servei.getCodi(),
                     new IntegracioInfo(servei.getCodi(), servei.getCodi() + " - " + servei.getDescripcio()));
         }
-		integracions.put("SCSP", new IntegracioInfo("SCSP", "Serveis SCSP"));
+		integracions.putAll(SubsistemaMetricHelper.getIntegracions());
         return new ArrayList<>(integracions.values());
     }
 

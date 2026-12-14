@@ -184,11 +184,11 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 						"error=" + consulta.getError() + ", " +
 						"estadoCodigo=" + consulta.getRespostaEstadoCodigo() + ", " +
 						"estadoError=" + consulta.getRespostaEstadoError() + ")");
-                SubsistemaMetricHelper.addErrorOperation("CRS", codigoCertificado);
+//                SubsistemaMetricHelper.addErrorOperation("CRS", codigoCertificado);
                 if (consulta.getRespostaEstadoCodigo() != null) {
 					throw getErrorValidacio(consulta.getRespostaEstadoCodigo(), consulta.getRespostaEstadoError());
 				} else {
-                    SubsistemaMetricHelper.addErrorOperation("CRS", codigoCertificado);
+//                    SubsistemaMetricHelper.addErrorOperation("CRS", codigoCertificado);
 					throw getErrorValidacio("0227", consulta.getError());
 				}
 			} else {
@@ -260,7 +260,7 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 					codigoCertificado,
 					solicituds);
 			if (consulta.getError() != null) {
-                SubsistemaMetricHelper.addErrorOperation("CRA", codigoCertificado);
+//                SubsistemaMetricHelper.addErrorOperation("CRA", codigoCertificado);
 				throw getErrorValidacio(consulta.getRespostaEstadoCodigo(), consulta.getRespostaEstadoError());
 			}
 			RespostaAtributsDto atributs = consulta.getRespostaAtributs();
