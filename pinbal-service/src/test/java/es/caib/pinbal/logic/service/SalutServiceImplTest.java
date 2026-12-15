@@ -69,9 +69,11 @@ public class SalutServiceImplTest {
 
         List<IntegracioInfo> result = salutService.getIntegracions();
 
-        assertEquals(2, result.size());
+        assertEquals(4, result.size());
         assertTrue(result.stream().anyMatch(i -> "ARXIU".equals(i.getCodi())));
         assertTrue(result.stream().anyMatch(i -> "SV001".equals(i.getCodi())));
+        assertTrue(result.stream().anyMatch(i -> "SCSP".equals(i.getCodi())));
+        assertTrue(result.stream().anyMatch(i -> "CLI".equals(i.getCodi())));
     }
 
     @Test

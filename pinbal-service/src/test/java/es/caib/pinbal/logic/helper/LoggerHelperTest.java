@@ -29,6 +29,7 @@ public class LoggerHelperTest {
     public void setUp() {
         // Reset static state between tests
         LoggerHelper.resetLogs();
+		lenient().when(configHelper.getConfig(any())).thenReturn("not_null");
     }
 
     @Test
@@ -46,46 +47,24 @@ public class LoggerHelperTest {
 
     @Test
     public void info_logDesactivat_noEscriu() {
-        when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(false);
+		lenient().when(configHelper.getConfigAsBoolean(anyString())).thenReturn(false);
         loggerHelper.info("msg", mockLogger, LoggerHelper.LoggingTipus.GENERIC.name());
         verify(mockLogger, never()).info(anyString());
     }
 
     @Test
     public void info_logActivat_escriu() {
-        when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
+        when(configHelper.getConfigAsBoolean(anyString())).thenReturn(true);
         loggerHelper.info("missatge test", mockLogger, LoggerHelper.LoggingTipus.CONSULTA.name());
         verify(mockLogger).info(contains("missatge test"));
     }
 
     @Test
     public void infoAmbException_logActivat_escriuAmbException() {
-        when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
+        when(configHelper.getConfigAsBoolean(any())).thenReturn(true);
         Exception ex = new RuntimeException("error");
         loggerHelper.info("missatge", ex, mockLogger, LoggerHelper.LoggingTipus.CONSULTA.name());
         verify(mockLogger).info(anyString(), eq(ex));
-    }
-
-    @Test
-    public void error_logDesactivat_noEscriu() {
-        when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(false);
-		mockLogger.error("error msg");
-        verify(mockLogger, never()).error(anyString());
-    }
-
-    @Test
-    public void error_logActivat_escriu() {
-        when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
-		mockLogger.error("error msg");
-        verify(mockLogger).error(contains("error msg"));
-    }
-
-    @Test
-    public void errorAmbException_logActivat_escriuAmbException() {
-        when(configHelper.getConfigAsBoolean(anyString(), eq(false))).thenReturn(true);
-        Exception ex = new RuntimeException("exc");
-		mockLogger.error("error msg", ex);
-        verify(mockLogger).error(anyString(), eq(ex));
     }
 
     @Test

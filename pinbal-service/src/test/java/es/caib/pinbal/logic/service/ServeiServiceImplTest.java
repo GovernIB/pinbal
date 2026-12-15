@@ -1,10 +1,6 @@
 package es.caib.pinbal.logic.service;
 
-import es.caib.pinbal.logic.helper.CacheHelper;
-import es.caib.pinbal.logic.helper.DtoMappingHelper;
-import es.caib.pinbal.logic.helper.ServeiHelper;
-import es.caib.pinbal.logic.helper.ServeiXsdHelper;
-import es.caib.pinbal.logic.helper.UsuariHelper;
+import es.caib.pinbal.logic.helper.*;
 import es.caib.pinbal.logic.intf.dto.ArbreDto;
 import es.caib.pinbal.logic.intf.dto.ClauPrivadaDto;
 import es.caib.pinbal.logic.intf.dto.ClauPublicaDto;
@@ -50,20 +46,7 @@ import es.caib.pinbal.persist.entity.ServeiConfig;
 import es.caib.pinbal.persist.entity.ServeiJustificantCamp;
 import es.caib.pinbal.persist.entity.ServeiRegla;
 import es.caib.pinbal.persist.entity.ServeiXsd;
-import es.caib.pinbal.persist.repository.ClauPrivadaRepository;
-import es.caib.pinbal.persist.repository.EntitatRepository;
-import es.caib.pinbal.persist.repository.EntitatServeiRepository;
-import es.caib.pinbal.persist.repository.EntitatUsuariRepository;
-import es.caib.pinbal.persist.repository.ProcedimentRepository;
-import es.caib.pinbal.persist.repository.ProcedimentServeiRepository;
-import es.caib.pinbal.persist.repository.ServeiBusRepository;
-import es.caib.pinbal.persist.repository.ServeiCampGrupRepository;
-import es.caib.pinbal.persist.repository.ServeiCampRepository;
-import es.caib.pinbal.persist.repository.ServeiConfigRepository;
-import es.caib.pinbal.persist.repository.ServeiJustificantCampRepository;
-import es.caib.pinbal.persist.repository.ServeiReglaRepository;
-import es.caib.pinbal.persist.repository.ServeiRepository;
-import es.caib.pinbal.persist.repository.ServeiXsdRepository;
+import es.caib.pinbal.persist.repository.*;
 import es.caib.pinbal.scsp.ScspHelper;
 import es.caib.pinbal.scsp.XmlHelper.DadesEspecifiquesNode;
 import es.caib.pinbal.scsp.tree.Node;
@@ -141,6 +124,7 @@ public class ServeiServiceImplTest {
     @Mock private ApplicationContext applicationContext;
     @Mock private MessageSource messageSource;
     @Mock private ServeiService self;
+    @Mock private ConfigRepository configRepository;
 
     @InjectMocks
     private ServeiServiceImpl serveiService;
@@ -344,6 +328,7 @@ public class ServeiServiceImplTest {
 
         assertNotNull(result);
         verify(serveiConfigRepository).save(any(ServeiConfig.class));
+        verify(configRepository).insertConfigLogServei(eq(LoggerHelper.PREFIX_SERVEI + dto.getCodi()));
         verify(cacheHelper).evictServeis();
     }
 

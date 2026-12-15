@@ -28,6 +28,8 @@ public class IntegracioHelperTest {
 
     @Mock
     private IntegracioAccioService integracioAccioService;
+    @Mock
+    private LoggerHelper loggerHelper;
 
     @InjectMocks
     private IntegracioHelper integracioHelper;

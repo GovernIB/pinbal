@@ -1,11 +1,30 @@
 package es.caib.pinbal.logic.helper;
 
-import es.caib.comanda.model.server.monitoring.EstatSalutEnum;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class SubsistemaMetricHelperTest {
+
+	@BeforeEach
+	public void setUp() {
+		// Simular autenticació
+		Authentication authentication = mock(Authentication.class);
+		when(authentication.getName()).thenReturn("USERNAME");
+
+		SecurityContext securityContext = mock(SecurityContext.class);
+		when(securityContext.getAuthentication()).thenReturn(authentication);
+
+		// Establir el SecurityContext simulat a SecurityContextHolder
+		SecurityContextHolder.setContext(securityContext);
+		when(SecurityContextHolder.getContext().getAuthentication().getName()).thenReturn("USERNAME");
+	}
 
     @Test
     public void getSubsistemesInfo_retornaSubsistemes() {
