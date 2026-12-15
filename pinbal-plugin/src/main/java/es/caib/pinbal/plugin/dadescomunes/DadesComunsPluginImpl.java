@@ -48,6 +48,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
     @Override
     public List<Pais> findPaisos(String idioma) throws SistemaExternException {
 		loggerPlugin.info("Consulta de paisos");
+		long start = System.currentTimeMillis();
 
         if (Strings.isBlank(idioma) || !"ES".equalsIgnoreCase(idioma)) {
             idioma = "CA";
@@ -87,8 +88,10 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
                 });
             }
 
+			PluginMetricHelper.addSuccessOperation(IntegracioApp.DCM, System.currentTimeMillis() - start);
             return paisos;
         } catch (Exception ex) {
+			PluginMetricHelper.addErrorOperation(IntegracioApp.DCM);
             LOGGER.error("Error al obtenir els països del servei de dades comunes", ex);
             throw new SistemaExternException(ex);
         }
@@ -105,6 +108,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
     @Override
     public List<Provincia> findProvincies(String idioma) throws SistemaExternException {
 		loggerPlugin.info("Consulta de provincies");
+		long start = System.currentTimeMillis();
 
         if (Strings.isBlank(idioma) || !"ES".equalsIgnoreCase(idioma)) {
             idioma = "CA";
@@ -142,9 +146,11 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
                 });
             }
 
+			PluginMetricHelper.addSuccessOperation(IntegracioApp.DCM, System.currentTimeMillis() - start);
             return provincies;
         } catch (Exception ex) {
             LOGGER.error("Error al obtenir les províncies del servei de dades comunes", ex);
+			PluginMetricHelper.addErrorOperation(IntegracioApp.DCM);
             throw new SistemaExternException(ex);
         }
     }
@@ -164,7 +170,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
 		loggerPlugin.info("Consulta de municipis per província ("+provinciaCodi+")");
         Map<String, String> accioParams = new HashMap<>();
         accioParams.put("provinciaCodi", provinciaCodi);
-        long startTime = System.currentTimeMillis();
+        long start = System.currentTimeMillis();
 
         try {
             URL url = new URL(getDadesComunesBaseUrl() + "/services/municipis/" + provinciaCodi + "/format/JSON");
@@ -205,9 +211,11 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
                     }
                 });
             }
+			PluginMetricHelper.addSuccessOperation(IntegracioApp.DCM, System.currentTimeMillis() - start);
             return municipis;
         } catch (Exception ex) {
             LOGGER.error("Error al obtenir les els municipis per província del servei de dades comunes", ex);
+			PluginMetricHelper.addErrorOperation(IntegracioApp.DCM);
             throw new SistemaExternException(ex);
         }
     }
