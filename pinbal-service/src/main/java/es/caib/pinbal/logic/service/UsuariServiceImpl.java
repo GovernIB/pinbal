@@ -38,7 +38,6 @@ import es.caib.pinbal.persist.repository.ServeiConfigRepository;
 import es.caib.pinbal.persist.repository.ServeiJustificantCampRepository;
 import es.caib.pinbal.persist.repository.ServeiReglaRepository;
 import es.caib.pinbal.persist.repository.UsuariRepository;
-import es.caib.pinbal.persist.repository.explotacio.ExplotConsultaDimensioRepository;
 import es.caib.pinbal.persist.repository.llistat.LlistatConsultaRepository;
 import es.caib.pinbal.persist.repository.llistat.LlistatHistoricConsultaRepository;
 import es.caib.pinbal.plugin.SistemaExternException;
@@ -77,7 +76,6 @@ public class UsuariServiceImpl implements UsuariService {
     private final ConsultaRepository consultaRepository;
 	private final EntitatRepository entitatRepository;
     private final EntitatServeiRepository entitatServeiRepository;
-    private final ExplotConsultaDimensioRepository explotConsultaDimensioRepository;
     private final HistoricConsultaRepository historicConsultaRepository;
     private final IntegracioAccioRepository integracioAccioRepository;
     private final IntegracioAccioParamRepository integracioAccioParamRepository;
@@ -348,7 +346,7 @@ public class UsuariServiceImpl implements UsuariService {
 
 	@Transactional(timeout = 1200)
 	@Override
-	public Long updateUsuariCodi(String codiAntic, String codiNou, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+	public Long updateUsuariCodi(String codiAntic, String codiNou) {
 		String antic = normalitzaCodi(codiAntic);
 		String nou = normalitzaCodi(codiNou);
 		validaCanviCodi(antic, nou);
@@ -360,12 +358,12 @@ public class UsuariServiceImpl implements UsuariService {
 		if (usuariNou == null) {
 			cloneUsuari(nou, usuariAntic);
 		}
-		return canviaCodi(usuariAntic, nou, usuariNou != null, actualitzarHistoric, actualitzarEstadistiques);
+		return canviaCodi(usuariAntic, nou, usuariNou != null);
 	}
 
 	@Transactional(timeout = 1200)
 	@Override
-	public void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+	public void updateUsuariCodi(String codiAntic, String codiNou, String nom, String nif, String email, String idioma) {
 		String antic = normalitzaCodi(codiAntic);
 		Usuari usuariAntic = usuariRepository.findByCodi(antic);
 		if (usuariAntic == null) {
@@ -393,7 +391,7 @@ public class UsuariServiceImpl implements UsuariService {
 		if (usuariNou == null) {
 			cloneUsuari(nou, usuariAntic, uNom, uNif, uEmail, uIdioma);
 		}
-		canviaCodi(usuariAntic, nou, usuariNou != null, actualitzarHistoric, actualitzarEstadistiques);
+		canviaCodi(usuariAntic, nou, usuariNou != null);
 	}
 
 	private static String normalitzaCodi(String codi) {
@@ -423,25 +421,22 @@ public class UsuariServiceImpl implements UsuariService {
 	 * Traspassa totes les referències de l'usuari antic al codi nou. L'usuari amb el codi nou ha d'existir
 	 * prèviament (creat com a còpia de l'antic, o ja existent si es tracta d'una fusió d'usuaris).
 	 *
-	 * Opcionalment, es pot no actualitzar l'històric de consultes (PBL_CONSULTA_HIST i PBL_CONSULTA_HIST_LIST)
-	 * ni les taules de dades estadístiques (PBL_EXPLOT_CONSULTA_DIM): aquestes dades continuen amb el codi antic.
-	 * L'usuari antic s'esborra sempre al final: cap d'aquestes taules té clau forana cap a l'usuari, i les
-	 * consultes toleren que l'usuari de creació no existeixi (veure PinbalConsultaAuditable).
+	 * L'històric de consultes (PBL_CONSULTA_HIST i PBL_CONSULTA_HIST_LIST) s'actualitza sempre. Les taules de
+	 * dades estadístiques (PBL_EXPLOT_CONSULTA_DIM) no s'actualitzen: les dades ja generades continuen associades
+	 * al codi antic (la taula no té clau forana cap a l'usuari). L'usuari antic s'esborra al final.
 	 */
-	private Long canviaCodi(Usuari usuariAntic, String codiNou, boolean fusio, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+	private Long canviaCodi(Usuari usuariAntic, String codiNou, boolean fusio) {
 		String codiAntic = usuariAntic.getCodi();
 		log.info(">>>>> UPDATE CODI USUARI: " + codiAntic + " -> " + codiNou
-				+ (fusio ? " (fusió amb usuari existent)" : "")
-				+ (actualitzarHistoric ? "" : " (sense històric)")
-				+ (actualitzarEstadistiques ? "" : " (sense estadístiques)"));
+				+ (fusio ? " (fusió amb usuari existent)" : ""));
 		Long registresModificats = 0L;
 
 		// Actualitzam la informació de auditoria de les taules:
-		registresModificats += updateUsuariAuditoria(codiAntic, codiNou, actualitzarHistoric);
+		registresModificats += updateUsuariAuditoria(codiAntic, codiNou);
 		// Actualitazam els permisos assignats per ACL
 		registresModificats += updateUsuariPermisos(codiAntic, codiNou);
 		// Actualitzam les referencis a l'usuari a taules:
-		registresModificats += updateUsuariReferencies(codiAntic, codiNou, actualitzarHistoric, actualitzarEstadistiques);
+		registresModificats += updateUsuariReferencies(codiAntic, codiNou);
 
 		// Eliminam l'usuari antic
 		usuariRepository.delete(usuariAntic);
@@ -489,30 +484,19 @@ public class UsuariServiceImpl implements UsuariService {
 		return registresModificats;
 	}
 
-	private Long updateUsuariReferencies(String codiAntic, String codiNou, boolean actualitzarHistoric, boolean actualitzarEstadistiques) {
+	private Long updateUsuariReferencies(String codiAntic, String codiNou) {
 		Long registresModificats = 0L;
 
 		log.info(">>> UPDATE USUARIS TAULES AMB REFERENCIES:");
-		Long t0;
-		if (actualitzarHistoric) {
-			//		PBL_CONSULTA_HIST_LIST.USUARICODI
-			t0 = System.currentTimeMillis();
-			registresModificats += llistatHistoricConsultaRepository.updateUsuariCodi(codiAntic, codiNou);
-			log.info("> Llista historic: " + (System.currentTimeMillis() - t0) + " ms");
-		}
+		//		PBL_CONSULTA_HIST_LIST.USUARICODI
+		Long t0 = System.currentTimeMillis();
+		registresModificats += llistatHistoricConsultaRepository.updateUsuariCodi(codiAntic, codiNou);
+		log.info("> Llista historic: " + (System.currentTimeMillis() - t0) + " ms");
 		//		PBL_CONSULTA_LIST.USUARICODI
 		t0 = System.currentTimeMillis();
 		registresModificats += llistatConsultaRepository.updateUsuariCodi(codiAntic, codiNou);
 		log.info("> Llista consulta: " + (System.currentTimeMillis() - t0) + " ms");
-		//		PBL_EXPLOT_CONSULTA_DIM.USUARI_CODI
-		if (actualitzarEstadistiques) {
-			t0 = System.currentTimeMillis();
-			// Fusió: els fets de dimensions que ja existeixen per l'usuari nou passen a la dimensió del nou
-			registresModificats += explotConsultaDimensioRepository.mergeFetsDimensionsDuplicades(codiAntic, codiNou);
-			registresModificats += explotConsultaDimensioRepository.deleteDimensionsDuplicades(codiAntic, codiNou);
-			registresModificats += explotConsultaDimensioRepository.updateUsuariCodi(codiAntic, codiNou);
-			log.info("> Dimensions: " + (System.currentTimeMillis() - t0) + " ms");
-		}
+		//		PBL_EXPLOT_CONSULTA_DIM.USUARI_CODI no s'actualitza: les estadístiques ja generades mantenen el codi antic
 		//		PBL_ENTITAT_USUARI.USUARI_ID
 		t0 = System.currentTimeMillis();
 		registresModificats += mergeEntitatsUsuari(codiAntic, codiNou);
@@ -552,7 +536,7 @@ public class UsuariServiceImpl implements UsuariService {
 		return registresModificats;
 	}
 
-	private Long updateUsuariAuditoria(String codiAntic, String codiNou, boolean actualitzarHistoric) {
+	private Long updateUsuariAuditoria(String codiAntic, String codiNou) {
 		Long registresModificats = 0L;
 
 		log.info(">>> UPDATE USUARIS AUDITORIA:");
@@ -586,13 +570,11 @@ public class UsuariServiceImpl implements UsuariService {
 //		}
 		log.info("> Consulta: " + (System.currentTimeMillis() - t0) + " ms");
 		//		PBL_CONSULTA_HIST
-		if (actualitzarHistoric) {
-			t0 = System.currentTimeMillis();
-			// Dividim l'update en 2, i cream indexos a la taula per les columnes de createdby i lastmodifiedby
-			registresModificats += historicConsultaRepository.updateCreatedByCodi(codiAntic, codiNou);
-			registresModificats += historicConsultaRepository.updateLastModifiedByCodi(codiAntic, codiNou);
-			log.info("> Historic consulta: " + (System.currentTimeMillis() - t0) + " ms");
-		}
+		t0 = System.currentTimeMillis();
+		// Dividim l'update en 2, i cream indexos a la taula per les columnes de createdby i lastmodifiedby
+		registresModificats += historicConsultaRepository.updateCreatedByCodi(codiAntic, codiNou);
+		registresModificats += historicConsultaRepository.updateLastModifiedByCodi(codiAntic, codiNou);
+		log.info("> Historic consulta: " + (System.currentTimeMillis() - t0) + " ms");
 		//		PBL_ENTITAT
 		t0 = System.currentTimeMillis();
 		registresModificats += entitatRepository.updateUsuariAuditoria(codiAntic, codiNou);

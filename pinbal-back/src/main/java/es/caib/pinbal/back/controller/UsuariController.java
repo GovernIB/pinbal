@@ -29,7 +29,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -160,9 +159,7 @@ public class UsuariController extends BaseController{
 	public String getCanviCodi(
 			HttpServletRequest request,
 			Model model) {
-		UsuariCodiCommand command = new UsuariCodiCommand();
-		command.setActualitzarHistoric(true);
-		model.addAttribute(command);
+		model.addAttribute(new UsuariCodiCommand());
 		model.addAttribute("idiomaEnumOptions", EnumHelper.getOptionsForEnum(IdiomaEnumDto.class, "usuari.form.camp.idioma.enum."));
 		return "usuariCodiForm";
 	}
@@ -188,9 +185,7 @@ public class UsuariController extends BaseController{
 					command.getNom(),
 					command.getNif(),
 					command.getEmail(),
-					command.getIdioma(),
-					command.isActualitzarHistoric(),
-					command.isActualitzarEstadistiques());
+					command.getIdioma());
 			AlertHelper.success(
 					request,
 					getMessage(request, "usuari.controller.codi.modificat.ok", null));
@@ -237,13 +232,11 @@ public class UsuariController extends BaseController{
 	public UsuariChangeResponse setCanviCodis(
 			HttpServletRequest request,
 			@PathVariable("codiAntic") String codiAntic,
-			@PathVariable("codiNou") String codiNou,
-			@RequestParam(value = "actualitzarHistoric", defaultValue = "true") boolean actualitzarHistoric,
-			@RequestParam(value = "actualitzarEstadistiques", defaultValue = "true") boolean actualitzarEstadistiques) {
+			@PathVariable("codiNou") String codiNou) {
 
 		Long t0 = System.currentTimeMillis();
 		try {
-			Long registresModificats = usuariService.updateUsuariCodi(codiAntic, codiNou, actualitzarHistoric, actualitzarEstadistiques);
+			Long registresModificats = usuariService.updateUsuariCodi(codiAntic, codiNou);
 			return UsuariChangeResponse.builder()
 					.estat(OK)
 					.registresModificats(registresModificats)

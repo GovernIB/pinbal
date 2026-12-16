@@ -107,24 +107,6 @@
 				<pbl:inputText name="codiNou" textKey="usuari.form.camp.nou"/>
 			</div>
 		</div>
-		<div class="row">
-			<div class="col-md-12">
-				<div class="checkbox">
-					<label>
-						<form:checkbox path="actualitzarHistoric"/>
-						<spring:message code="usuari.form.camp.historic"/>
-					</label>
-				</div>
-				<p class="comentari"><spring:message code="usuari.form.camp.historic.comentari"/></p>
-				<div class="checkbox">
-					<label>
-						<form:checkbox path="actualitzarEstadistiques"/>
-						<spring:message code="usuari.form.camp.estadistiques"/>
-					</label>
-				</div>
-				<p class="comentari"><spring:message code="usuari.form.camp.estadistiques.comentari"/></p>
-			</div>
-		</div>
 		<fieldset style="margin-top: 20px;">
 			<legend><spring:message code="usuari.form.valors.usuari"/></legend>
 			<div class="row">

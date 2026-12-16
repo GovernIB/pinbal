@@ -83,10 +83,6 @@
 
 			// Deshabilitar els botons mentre es processa
 			toggleButtons(false);
-			const opcions = {
-				actualitzarHistoric: $('#actualitzarHistoric').is(':checked'),
-				actualitzarEstadistiques: $('#actualitzarEstadistiques').is(':checked')
-			};
 
 			// Processar línia a línia
 			const processNextLine = (index) => {
@@ -129,7 +125,7 @@
 								if (response.usuariNouExists) {
 									// Codi nou ja existeix: es demana confirmació per fusionar els usuaris
 									confirmAction('usuari.nou.exists', codiAntic, codiNou, function () {
-										executeCanviCodi(lineRow, codiAntic, codiNou, opcions, () => processNextLine(index + 1));
+										executeCanviCodi(lineRow, codiAntic, codiNou, () => processNextLine(index + 1));
 									}, function () {
 										lineRow.find('.status-icon').removeClass('fa-spinner fa-spin').addClass('fa-times text-danger');
 										lineRow.find('.result').append('<span class="result-info text-warning"><spring:message code="usuari.canvi.cancelat"/></span>');
@@ -137,7 +133,7 @@
 									});
 								} else {
 									// Validació correcta, realitzar el canvi
-									executeCanviCodi(lineRow, codiAntic, codiNou, opcions, () => processNextLine(index + 1));
+									executeCanviCodi(lineRow, codiAntic, codiNou, () => processNextLine(index + 1));
 								}
 							}
 						})
@@ -156,18 +152,14 @@
 			return '<c:url value="/usuari/usernames/"/>' + encodeURIComponent(codiAntic) + '/' + accio + '/' + encodeURIComponent(codiNou);
 		}
 
-		function executeCanviCodi(lineRow, codiAntic, codiNou, opcions, callback) {
-			$.post(urlCanvi(codiAntic, codiNou, 'changeTo') + '?' + $.param(opcions))
+		function executeCanviCodi(lineRow, codiAntic, codiNou, callback) {
+			$.post(urlCanvi(codiAntic, codiNou, 'changeTo'))
 					.done(function (response) {
 						lineRow.find('.status-icon').removeClass('fa-spinner fa-spin').addClass(response.estat === 'OK' ? 'fa-check text-success' : 'fa-times text-danger');
 						lineRow.find('.result').append('<span class="badge">Durada: ' + response.duracio + 'ms</span>');
 
 						if (response.estat === 'OK') {
-							const notes = [];
-							if (!opcions.actualitzarHistoric) notes.push('<spring:message code="usuari.codi.historic.no.actualitzat"/>');
-							if (!opcions.actualitzarEstadistiques) notes.push('<spring:message code="usuari.codi.estadistiques.no.actualitzades"/>');
-							lineRow.find('.result').append('<span class="result-info text-success">' + response.registresModificats + ' <spring:message code="usuari.codi.processats"/>' +
-									(notes.length ? ' (' + notes.join(', ') + ')' : '') + '</span>');
+							lineRow.find('.result').append('<span class="result-info text-success">' + response.registresModificats + ' <spring:message code="usuari.codi.processats"/></span>');
 						} else {
 							lineRow.find('.result').append('<span class="result-info text-danger">' + escapeHtml(response.errorMessage) + '</span>');
 						}
@@ -238,26 +230,6 @@
 				<div class="controls col-xs-10">
 					<textarea class="form-control" id="codis" rows="6"></textarea>
 					<p class="comentari col-xs-12"><spring:message code="usuari.form.camp.mapeig.comentari"/></p>
-				</div>
-			</div>
-		</div>
-		<div class="row">
-			<div class="col-md-12">
-				<div class="controls col-xs-offset-2 col-xs-10">
-					<div class="checkbox">
-						<label>
-							<input type="checkbox" id="actualitzarHistoric" checked="checked"/>
-							<spring:message code="usuari.form.camp.historic"/>
-						</label>
-					</div>
-					<p class="comentari"><spring:message code="usuari.form.camp.historic.comentari"/></p>
-					<div class="checkbox">
-						<label>
-							<input type="checkbox" id="actualitzarEstadistiques" checked="checked"/>
-							<spring:message code="usuari.form.camp.estadistiques"/>
-						</label>
-					</div>
-					<p class="comentari"><spring:message code="usuari.form.camp.estadistiques.comentari"/></p>
 				</div>
 			</div>
 		</div>
