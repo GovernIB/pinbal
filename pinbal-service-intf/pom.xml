@@ -64,6 +64,13 @@
 			<artifactId>jaxb-api</artifactId>
 			<scope>provided</scope>
 		</dependency>
+		<!-- @WSDLDocumentation (avís d'obsolescència al WSDL del servei SOAP de recobriment); el proporciona JBoss (mòdul org.apache.cxf) -->
+		<dependency>
+			<groupId>org.apache.cxf</groupId>
+			<artifactId>cxf-core</artifactId>
+			<version>${cxf.version}</version>
+			<scope>provided</scope>
+		</dependency>
 		<dependency>
 			<groupId>es.scsp</groupId>
 			<artifactId>scsp-core</artifactId>
