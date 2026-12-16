@@ -5,6 +5,7 @@ import com.sun.jersey.api.client.Client;
 import com.sun.jersey.api.client.filter.HTTPBasicAuthFilter;
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.plugin.PluginMetricHelper;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import es.caib.pluginsib.arxiu.api.ArxiuException;
 import es.caib.pluginsib.arxiu.api.ConsultaFiltre;
 import es.caib.pluginsib.arxiu.api.ConsultaResultat;
@@ -58,6 +59,7 @@ public class ArxiuPluginCaib extends es.caib.pluginsib.arxiu.caib.ArxiuPluginCai
     private static final String ERROR_METADADES = "No ha estat possible obtenir les metadades del document amb UUID ";
 
     private Client versioImprimibleClient;
+    private LoggerPlugin loggerPlugin = new LoggerPlugin(logger);
 
     @FunctionalInterface
     private interface ArxiuOp<T> {
@@ -75,6 +77,7 @@ public class ArxiuPluginCaib extends es.caib.pluginsib.arxiu.caib.ArxiuPluginCai
     public ArxiuPluginCaib(String propertyKeyBase, Properties properties) {
         super(propertyKeyBase, ambPropietatsPluginsib(propertyKeyBase, properties));
         PluginMetricHelper.addEndpoint(IntegracioApp.ARX, this.getProperty(PLUGINSIB_ARXIUCAIB_BASE_PROP + "base.url"));
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.ARXIU")));
     }
 
     /**
@@ -149,7 +152,7 @@ public class ArxiuPluginCaib extends es.caib.pluginsib.arxiu.caib.ArxiuPluginCai
     public Document documentDetalls(String identificador, String versio, boolean ambContingut) throws ArxiuException {
         if (!isConcsvConfigurat()) {
             // Sense ConCSV configurat, els detalls s'obtenen directament de l'arxiu (com a la versió 1.4.x)
-            logger.debug("[ARXIU] No s'ha configurat la propietat " + CONCSV_URL_PROP + " acabada en " + CONCSV_SUFIX_IMPRIMIBLE + ". Obtenint els detalls del document " + identificador + " directament de l'arxiu");
+			loggerPlugin.debug("[ARXIU] No s'ha configurat la propietat " + CONCSV_URL_PROP + " acabada en " + CONCSV_SUFIX_IMPRIMIBLE + ". Obtenint els detalls del document " + identificador + " directament de l'arxiu");
             return tracked(() -> super.documentDetalls(identificador, versio, ambContingut));
         }
         return tracked(() -> {
@@ -231,7 +234,7 @@ public class ArxiuPluginCaib extends es.caib.pluginsib.arxiu.caib.ArxiuPluginCai
     private DocumentContingut documentOriginal(String identificador) throws ArxiuException {
 
         try {
-            logger.info("[ConCSV] Recuperant versio original uuid. identificador " + identificador);
+			loggerPlugin.info("[ConCSV] Recuperant versio original uuid. identificador " + identificador);
             String url = getPropertyConcsvUrlObligatoria();
             url += (url.endsWith("/") ? "" : "/") + "original/uuid/";
             var uuid = identificador.contains(":") ? identificador.substring(identificador.indexOf(':') + 1) : identificador;
@@ -267,7 +270,7 @@ public class ArxiuPluginCaib extends es.caib.pluginsib.arxiu.caib.ArxiuPluginCai
         try {
             String url = getPropertyConcsvUrlObligatoria();
             url += (url.endsWith("/") ? "" : "/") + "metadata/uuid/";
-            logger.info("[ARXIU] Obtinguent metadades uuid del document " + identificador + " url " + url);
+			loggerPlugin.info("[ARXIU] Obtinguent metadades uuid del document " + identificador + " url " + url);
             var webResource = getVersioImprimibleClientConcsv().resource(url + identificador);
             var jsonData = webResource.accept(MediaType.APPLICATION_JSON).get(String.class);
             return new ObjectMapper().readValue(jsonData, HashMap.class);

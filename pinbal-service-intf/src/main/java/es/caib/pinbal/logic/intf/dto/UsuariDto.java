@@ -11,7 +11,7 @@ import java.io.Serializable;
 
 /**
  * Objecte DTO amb informació d'un servei SCSP.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Builder
@@ -29,6 +29,7 @@ public class UsuariDto extends AbstractIdentificable<Long> implements Serializab
 	private boolean noInicialitzatCodi;
 	private String[] rols;
 	private String email;
+	private String emailAlternatiu;
 	private String idioma;
 	// Valors per defecte
 	private Long procedimentId;

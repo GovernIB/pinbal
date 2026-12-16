@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.plugin.unitat;
 
@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.type.TypeFactory;
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.plugin.PluginMetricHelper;
 import es.caib.pinbal.plugin.SistemaExternException;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.io.IOUtils;
 import org.fundaciobit.pluginsib.core.v3.utils.AbstractPluginProperties;
@@ -32,11 +33,11 @@ import java.util.Properties;
 
 /**
  * Implementació de proves del plugin d'unitats organitzatives.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public class UnitatsOrganitzativesPluginDir3 extends AbstractPluginProperties implements UnitatsOrganitzativesPlugin {
-	
+
 	private static final String SERVEI_CERCA = "/rest/busqueda/";
 	private static final String SERVEI_CATALEG = "/rest/catalogo/";
 	private static final String SERVEI_UNITAT = "/rest/unidad/";
@@ -48,9 +49,12 @@ public class UnitatsOrganitzativesPluginDir3 extends AbstractPluginProperties im
 	private static final String PROPERTY_SERVICE_USERNAME = "plugin.unitats.organitzatives.dir3.service.username";
 	private static final String PROPERTY_SERVICE_PASSWORD = "plugin.unitats.organitzatives.dir3.service.password";
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(logger);
+
     public UnitatsOrganitzativesPluginDir3(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
         PluginMetricHelper.addEndpoint(IntegracioApp.DIR, getServiceUrl());
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.ORGANS")));
     }
 
 	@Override
@@ -59,7 +63,7 @@ public class UnitatsOrganitzativesPluginDir3 extends AbstractPluginProperties im
 		try {
             long start = System.currentTimeMillis();
 			URL url = new URL(getServiceUrl() + SERVEI_ORGANIGRAMA + "?codigo=" + codiEntitat);
-			logger.debug("URL: " + url);
+			loggerPlugin.debug("URL: " + url);
 			HttpURLConnection httpConnection = (HttpURLConnection)url.openConnection();
 			httpConnection.setRequestMethod("GET");
 			httpConnection.setDoInput(true);
@@ -168,7 +172,7 @@ public class UnitatsOrganitzativesPluginDir3 extends AbstractPluginProperties im
 					+ "&provincia="+ (provincia != null ? provincia : "-1")
 					+ "&localidad=" + ((municipi != null && !municipi.isEmpty() )  ? municipi+"-01" : "-1")
 					+ "&vigentes=true");
-			logger.debug("URL: " + url);
+			loggerPlugin.debug("URL: " + url);
 			HttpURLConnection httpConnection = (HttpURLConnection)url.openConnection();
 			httpConnection.setRequestMethod("GET");
 			httpConnection.setDoInput(true);
@@ -264,6 +268,6 @@ public class UnitatsOrganitzativesPluginDir3 extends AbstractPluginProperties im
 	private String getServicePassword() {
 		return this.getProperty(PROPERTY_SERVICE_PASSWORD);
 	}
-	
+
 	private static final Logger logger = LoggerFactory.getLogger(UnitatsOrganitzativesPluginDir3.class);
 }

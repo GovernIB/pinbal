@@ -1,11 +1,12 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.plugin.usuari;
 
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.plugin.PluginMetricHelper;
 import es.caib.pinbal.plugin.SistemaExternException;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import org.fundaciobit.pluginsib.core.v3.utils.AbstractPluginProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,19 +23,22 @@ import java.util.Properties;
 
 /**
  * Implementació del plugin de consulta de dades d'usuaris emprant JDBC.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 public class DadesUsuariPluginJdbc extends AbstractPluginProperties implements DadesUsuariPlugin {
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(LOGGER);
+
 	public DadesUsuariPluginJdbc(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
 		PluginMetricHelper.addEndpoint(IntegracioApp.USR, getDatasourceJndiName());
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.USUARIS")));
 	}
 
 	@Override
 	public DadesUsuari consultarAmbUsuariCodi(String usuariCodi) throws SistemaExternException {
-		LOGGER.debug("Consulta de les dades de l'usuari (codi=" + usuariCodi + ")");
+		loggerPlugin.debug("Consulta de les dades de l'usuari (codi=" + usuariCodi + ")");
 		return consultaDadesUsuari(
 				getJdbcQueryUsuariCodi(),
 				"codi",
@@ -43,7 +47,7 @@ public class DadesUsuariPluginJdbc extends AbstractPluginProperties implements D
 
 	@Override
 	public DadesUsuari consultarAmbUsuariNif(String usuariNif) throws SistemaExternException {
-		LOGGER.debug("Consulta de les dades de l'usuari (nif=" + usuariNif + ")");
+		loggerPlugin.debug("Consulta de les dades de l'usuari (nif=" + usuariNif + ")");
 		return consultaDadesUsuari(
 				getJdbcQueryUsuariNif(),
 				"nif",
@@ -52,7 +56,7 @@ public class DadesUsuariPluginJdbc extends AbstractPluginProperties implements D
 
 	@Override
 	public DadesUsuari consultarAmbUsuariNom(String usuariNom) throws SistemaExternException {
-		LOGGER.debug("Consulta de les dades de l'usuari (nom=" + usuariNom + ")");
+		loggerPlugin.debug("Consulta de les dades de l'usuari (nom=" + usuariNom + ")");
 		return consultaDadesUsuari(
 				getJdbcQueryUsuariNom(),
 				"nom",
@@ -61,7 +65,7 @@ public class DadesUsuariPluginJdbc extends AbstractPluginProperties implements D
 
 	@Override
 	public List<DadesUsuari> consultarAmbUsuariAny(String text) throws SistemaExternException {
-		LOGGER.debug("Consulta de les dades dels usuaris (text=" + text + ")");
+		loggerPlugin.debug("Consulta de les dades dels usuaris (text=" + text + ")");
 		return consultaDadesUsuariList(
 				getJdbcQueryUsuariAny(),
 				"text",
@@ -72,7 +76,7 @@ public class DadesUsuariPluginJdbc extends AbstractPluginProperties implements D
 	@Override
 	public List<DadesUsuari> findAmbGrup(
 			String grupCodi) throws SistemaExternException {
-		LOGGER.debug("Consulta dels usuaris del grup (grupCodi=" + grupCodi + ")");
+		loggerPlugin.debug("Consulta dels usuaris del grup (grupCodi=" + grupCodi + ")");
 		return consultaDadesUsuariList(
 				getJdbcQueryUsuariGrup(),
 				"grup",
@@ -133,7 +137,7 @@ public class DadesUsuariPluginJdbc extends AbstractPluginProperties implements D
         PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - start);
 		return dadesUsuari;
 	}
-	
+
 	private List<DadesUsuari> consultaDadesUsuariList(
 			String sqlQuery,
 			String paramName,

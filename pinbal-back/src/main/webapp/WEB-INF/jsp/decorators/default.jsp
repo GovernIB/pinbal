@@ -68,7 +68,7 @@
 	pageContext.setAttribute(
 			"avisos",
 			AvisHelper.getAvisos(request));
-	
+
 %>
 <c:set var="hiHaEntitats" value="${fn:length(sessionEntitats) > 0}"/>
 <c:set var="hiHaMesEntitats" value="${fn:length(sessionEntitats) > 1}"/>
@@ -273,7 +273,7 @@ body {
 								$("#menu_user").dropdown();
 							</script>
 						</li>
-						
+
 					</ul>
 					<div class="clearfix"></div>
 					<%------------------------ MENU BUTTONS ------------------------%>
@@ -308,6 +308,7 @@ body {
 									<li><a href="<c:url value="/scsp/emissorcert"/>"><spring:message code="decorator.menu.scsp.emissor.certificat"/></a></li>
 									<li><a href="<c:url value="/scsp/claupublica"/>"><spring:message code="decorator.menu.scsp.claus.publiques"/></a></li>
 									<li><a href="<c:url value="/scsp/clauprivada"/>"><spring:message code="decorator.menu.scsp.clau.privada"/></a></li>
+									<li><a href="<c:url value="/limitConRec"/>"><spring:message code="decorator.menu.limit.consulta.recobriment"/></a></li>
 								</ul>
 								<script type="application/javascript">
 									$("#menu_adm_config").dropdown();
@@ -410,7 +411,7 @@ body {
 						</c:choose>
 					</div>
 				</div>
-			</div>		
+			</div>
 		</div>
 	</div>
 	<div class="container-fluid container-main container-caib">

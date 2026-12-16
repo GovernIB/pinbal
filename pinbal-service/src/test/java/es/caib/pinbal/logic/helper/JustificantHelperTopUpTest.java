@@ -98,6 +98,8 @@ public class JustificantHelperTopUpTest {
     private ServeiConfig serveiConfig;
     @Mock
     private MessageSource messageSource;
+    @Mock
+    private LoggerHelper loggerHelper;
 
     @Spy
     @InjectMocks

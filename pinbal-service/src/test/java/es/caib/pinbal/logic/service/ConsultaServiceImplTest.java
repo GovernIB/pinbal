@@ -39,6 +39,7 @@ import es.caib.pinbal.persist.repository.explotacio.ExplotTempsRepository;
 import es.caib.pinbal.persist.repository.llistat.LlistatConsultaRepository;
 import es.caib.pinbal.scsp.ScspHelper;
 import ma.glasnost.orika.MapperFacade;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,6 +56,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -191,4 +193,13 @@ public class ConsultaServiceImplTest {
         assertThrows(ConsultaNotFoundException.class,
                 () -> consultaService.novaConsultaEstat(99L));
     }
+
+	@Test
+	public void countConsultaRecobrimentFromUser_test() {
+		String user = "USERNAME";
+		when(consultaRepository.countByCreatedByCodiAndCreatedDateBetween(eq(user), any(), any())).thenReturn(1);
+		Map<String, Integer> result = consultaService.countConsultaRecobrimentFromUser(user);
+		Assertions.assertEquals(1, result.get("minut"));
+		Assertions.assertEquals(1, result.get("dia"));
+	}
 }

@@ -20,6 +20,7 @@ import es.caib.pinbal.persist.repository.IntegracioAccioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.time.DateUtils;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,57 +78,58 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 						integracioAccio.getExcepcioStacktrace()).build());
 		for (IntegracioAccioParamDto paramDto : integracioAccio.getParametres()) {
 			IntegracioAccioParamEntity paramEntity = IntegracioAccioParamEntity.getBuilder(
-							entity, 
-							paramDto.getNom(), 
+							entity,
+							paramDto.getNom(),
 							paramDto.getDescripcio()).build();
-			paramEntity = integracioAccioParamRepository.save(paramEntity); 
+			paramEntity = integracioAccioParamRepository.save(paramEntity);
 			entity.getParametres().add(paramEntity);
 		}
 		return dtoMappingHelper.convertir(
 				entity,
 				IntegracioAccioDto.class);
 	}
-	
+
 	@Transactional(readOnly = true)
 	@Override
 	public PaginaDto<IntegracioAccioDto> findPaginat(PaginacioAmbOrdreDto paginacioParams, IntegracioFiltreDto integracioFiltreDto/*String codiMonitor*/) {
 		logger.debug("Consulta de totes les monitorIntegracios paginades (" +
 				"paginacioParams=" + paginacioParams + ")");
-		boolean isDataNula = integracioFiltreDto.getData() == null;
-		Calendar c = new GregorianCalendar();
-		Date data = integracioFiltreDto.getData();
-		Date dataFi = new Date();
-		if (data != null) {
-			c.setTime(data);
-			data = c.getTime();
-			c.add(Calendar.DAY_OF_YEAR, 1);
-			dataFi = c.getTime();
-		}
+		Date dataInici = integracioFiltreDto.getDataInici();
+		Date dataFi = integracioFiltreDto.getDataFi()!=null ? DateUtils.addDays(integracioFiltreDto.getDataFi(), 1) :null;
+		boolean isDataIniciNull = dataInici == null;
+		boolean isDataFiNull = dataFi == null;
 		String codiMonitor = integracioFiltreDto.getCodi();
 		String descripcio = integracioFiltreDto.getDescripcio();
 		String idPeticio = integracioFiltreDto.getIdPeticio();
+		String codiUsuari = integracioFiltreDto.getCodiUsuari();
+		String codiEntitat = integracioFiltreDto.getCodiEntitat();
 		IntegracioAccioEstatEnumDto estat = integracioFiltreDto.getEstat();
 		IntegracioAccioTipusEnumDto tipus = integracioFiltreDto.getTipus();
 		PaginaDto<IntegracioAccioDto> resposta;
 		resposta = paginacioHelper.toPaginaDto(
 				integracioAccioRepository.findByFiltrePaginat(
 						codiMonitor,
-						isDataNula,
-						data, 
-						dataFi, 
+						isDataIniciNull,
+						dataInici,
+						isDataFiNull,
+						dataFi,
 						descripcio == null || descripcio.isEmpty(),
-						descripcio != null && !descripcio.isEmpty() ? descripcio : "",						
-						estat == null, 
+						descripcio != null && !descripcio.isEmpty() ? descripcio : "",
+						estat == null,
 						estat != null ? estat : IntegracioAccioEstatEnumDto.OK,
-						tipus == null, 
-						tipus != null ? tipus : null, 
+						tipus == null,
+						tipus,
 						idPeticio == null || idPeticio.isEmpty(),
-						idPeticio != null && !idPeticio.isEmpty() ? idPeticio : "",	
+						idPeticio != null && !idPeticio.isEmpty() ? idPeticio : "",
+						codiUsuari == null || codiUsuari.isEmpty(),
+						codiUsuari,
+						codiEntitat == null || codiEntitat.isEmpty(),
+						codiEntitat,
 						paginacioHelper.toSpringDataPageable(paginacioParams)),
-				IntegracioAccioDto.class);	
+				IntegracioAccioDto.class);
 		return resposta;
 	}
-	
+
 	@Transactional
 	@Override
 	public int delete(String codi) {
@@ -143,7 +145,7 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		}
 		return n;
 	}
-	
+
 	@Transactional
 	@Override
 	public int deleteAll() {
@@ -154,10 +156,10 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		integracioAccioParamRepository.deleteAll();
 		// Entrades
 		integracioAccioRepository.deleteAll();
-		return n;		
+		return n;
 	}
-	
-	
+
+
 	@Override
 	public int esborrarDadesAntigues(Date data) {
 		logger.trace("Esborrant dades del monitor d'integració anteriors a : " + data);
@@ -170,7 +172,7 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 		}
 		return total;
 	}
-	
+
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	@Override
 	public void esborrarDadesAntigesMonitorIntegracio() {
@@ -224,24 +226,24 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 			logger.error("Error en la tasca d'esborrar dades antigues del monitor d'integracions", e);
 		}
 	}
-	
+
 	@Transactional(readOnly = true)
 	@Override
 	public Map<String, Integer> countErrors(int numeroHores) {
 		DateTime date = new DateTime();
 		long dataInici = date.getMillis() - (numeroHores * 60*60*1000);
 		DateTime dataIniciDate = new DateTime(dataInici);
-		
+
 		Map<String, Integer> errors = new HashMap<String, Integer>();
 		List<Object[]> resultats = integracioAccioRepository.countErrorsGroupByCodi(dataIniciDate.toDate());
 		for (Object[] resultat : resultats) {
 			errors.put(
-					(String) resultat[0], 
+					(String) resultat[0],
 					((Long) resultat[1]).intValue());
 		}
 		return errors;
 	}
-	
+
 	@Override
 	public List<IntegracioDto> integracioFindAll() {
 		logger.trace("Consultant les integracions");

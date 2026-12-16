@@ -1,0 +1,12 @@
+databaseChangeLog:
+    - changeSet:
+          id: 2.0.2-292
+          author: Limit
+          comment: Issue 292 - Permetre especificar una adreça de correu electrònic alternativa
+          changes:
+              - addColumn:
+                    tableName: PBL_USUARI
+                    columns:
+                        - column:
+                              name: EMAIL_ALTERNATIU
+                              type: VARCHAR2(200)

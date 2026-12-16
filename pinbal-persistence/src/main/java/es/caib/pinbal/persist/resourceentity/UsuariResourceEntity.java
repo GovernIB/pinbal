@@ -36,6 +36,8 @@ public class UsuariResourceEntity extends es.caib.pinbal.persist.base.entity.Bas
 	private boolean inicialitzat = false;
 	@Column(name = "email", length = 200)
 	private String email;
+	@Column(name = "email_alternatiu", length = 200)
+	private String emailAlternatiu;
 	@Column(name="idioma", length = 2)
 	private String idioma;
 

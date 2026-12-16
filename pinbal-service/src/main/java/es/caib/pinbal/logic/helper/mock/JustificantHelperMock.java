@@ -5,11 +5,7 @@ import com.lowagie.text.Font;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
-import es.caib.pinbal.logic.helper.ConfigHelper;
-import es.caib.pinbal.logic.helper.ConversioTipusDocumentHelper;
-import es.caib.pinbal.logic.helper.IntegracioHelper;
-import es.caib.pinbal.logic.helper.JustificantHelper;
-import es.caib.pinbal.logic.helper.PluginHelper;
+import es.caib.pinbal.logic.helper.*;
 import es.caib.pinbal.logic.intf.dto.FitxerDto;
 import es.caib.pinbal.logic.intf.dto.JustificantEstat;
 import es.caib.pinbal.persist.entity.IConsulta;
@@ -57,7 +53,8 @@ public class JustificantHelperMock extends JustificantHelper {
                                  IntegracioHelper integracioHelper,
                                  ConfigHelper configHelper,
                                  ConsultaRepository consultaRepository,
-                                 HistoricConsultaRepository historicConsultaRepository) {
+                                 HistoricConsultaRepository historicConsultaRepository,
+                                 LoggerHelper loggerHelper) {
         super(  serveiJustificantCampRepository,
                 serveiConfigRepository,
                 conversioTipusDocumentHelper,
@@ -65,7 +62,8 @@ public class JustificantHelperMock extends JustificantHelper {
                 integracioHelper,
                 configHelper,
                 consultaRepository,
-                historicConsultaRepository);
+                historicConsultaRepository,
+				loggerHelper);
     }
 
     @Override

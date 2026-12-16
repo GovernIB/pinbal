@@ -3,6 +3,7 @@ package es.caib.pinbal.plugin.usuari;
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.plugin.PluginMetricHelper;
 import es.caib.pinbal.plugin.SistemaExternException;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import lombok.extern.slf4j.Slf4j;
 import org.fundaciobit.pluginsib.userinformation.IUserInformationPlugin;
 import org.fundaciobit.pluginsib.userinformation.SearchUsersResult;
@@ -38,21 +39,24 @@ import java.util.stream.Collectors;
 @Slf4j
 public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin implements DadesUsuariPlugin, IUserInformationPlugin {
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(log);
+
 
 	public DadesUsuariPluginKeycloak(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
 		PluginMetricHelper.addEndpoint(IntegracioApp.USR, this.getProperty(SERVER_URL_PROPERTY));
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.USUARIS")));
 	}
 
 
 	@Override
 	public DadesUsuari consultarAmbUsuariCodi(String usuariCodi) throws SistemaExternException {
 
-		log.info("[Keycloak] Consulta de les dades de l'usuari (usuariCodi=" + usuariCodi + ")");
+		loggerPlugin.info("[Keycloak] Consulta de les dades de l'usuari (usuariCodi=" + usuariCodi + ")");
 		try {
             long startTime = System.currentTimeMillis();
 			var userInfo = getUserInfoByUserName(usuariCodi);
-			log.info("[Keycloak] Dades de l'usuari" + usuariCodi + " " + userInfo);
+			loggerPlugin.info("[Keycloak] Dades de l'usuari" + usuariCodi + " " + userInfo);
 			PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - startTime);
 			if (userInfo == null) {
 				return null;
@@ -73,7 +77,7 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 	@Override
 	public DadesUsuari consultarAmbUsuariNif(String usuariNif) throws SistemaExternException {
 
-		log.info("[Keycloak] Consulta de les dades de l'usuari (usuariNif=" + usuariNif + ")");
+		loggerPlugin.info("[Keycloak] Consulta de les dades de l'usuari (usuariNif=" + usuariNif + ")");
 		try {
 			long startTime = System.currentTimeMillis();
 			// No s'empra getUserInfoByAdministrationID de la llibreria: la seva cache interna, un cop
@@ -81,7 +85,7 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 			// resol amb l'índex propi i les dades es consulten sempre a Keycloak pel username.
 			String username = resoldreUsernamePerNif(usuariNif);
 			UserInfo userInfo = username != null ? getUserInfoByUserName(username) : null;
-			log.info("[Keycloak] Dades de l'usuari" + usuariNif + " " + userInfo);
+			loggerPlugin.info("[Keycloak] Dades de l'usuari" + usuariNif + " " + userInfo);
 			PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - startTime);
 			if (userInfo == null) {
 				return null;
@@ -102,7 +106,7 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 	@Override
 	public DadesUsuari consultarAmbUsuariNom(String usuariNom) throws SistemaExternException {
 
-		log.info("[Keycloak] Consulta de les dades de l'usuari (usuariNom={})", usuariNom);
+		loggerPlugin.info("[Keycloak] Consulta de les dades de l'usuari (usuariNom="+usuariNom+")");
 		try {
 			long startTime = System.currentTimeMillis();
 			SearchUsersResult result = getUsersByPartialNameOrPartialSurnames(usuariNom);
@@ -140,7 +144,7 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 	public List<DadesUsuari> consultarAmbUsuariAny(String text) throws SistemaExternException {
 
 		String searchText = text != null ? text.trim() : null;
-		log.info("[Keycloak] Consulta de les dades dels usuaris (text={})", searchText);
+		loggerPlugin.info("[Keycloak] Consulta de les dades dels usuaris (text="+searchText+")");
 		try {
 			long startTime = System.currentTimeMillis();
 			List<DadesUsuari> resultat = cercarUsuarisAny(searchText);
@@ -291,8 +295,7 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 			}
 			first += LIST_PAGE_SIZE;
 		}
-		log.info("[Keycloak] Índex de NIFs construït: {} usuaris recorreguts, {} NIFs, {} ms",
-				total, usuarisPerNif.size(), System.currentTimeMillis() - t0);
+		loggerPlugin.info("[Keycloak] Índex de NIFs construït: "+total+" usuaris recorreguts, "+usuarisPerNif.size()+" NIFs, "+(System.currentTimeMillis() - t0)+" ms");
 		return new NifIndex(usuarisPerNif);
 	}
 
@@ -353,11 +356,11 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 	@Override
 	public List<DadesUsuari> findAmbGrup(String grupCodi) throws SistemaExternException {
 
-		log.info("[Keycloak] Consulta dels usuaris del grup (grupCodi=" + grupCodi + ")");
+		loggerPlugin.info("[Keycloak] Consulta dels usuaris del grup (grupCodi=" + grupCodi + ")");
 		try {
             long startTime = System.currentTimeMillis();
 			var usuariCodis = getUsernamesByRol(grupCodi);
-			log.info("[Keycloak] Usuaris del grup " + grupCodi + " " + Arrays.toString(usuariCodis));
+			loggerPlugin.info("[Keycloak] Usuaris del grup " + grupCodi + " " + Arrays.toString(usuariCodis));
 			PluginMetricHelper.addSuccessOperation(IntegracioApp.USR, System.currentTimeMillis() - startTime);
 			if (usuariCodis == null || usuariCodis.length == 0) {
 				return new ArrayList<>();
@@ -401,7 +404,7 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 		try {
 			String appClient = this.getPropertyRequired("pluginsib.userinformation.keycloak.client_id");
 			usernamesClientApp = this.getUsernamesByRolOfClient(rol, appClient);
-			log.info("[Keycloak] Usuaris pel rol " + rol + " amb el client d'aplicacio " + appClient + " : " + usernamesClientApp);
+			loggerPlugin.info("[Keycloak] Usuaris pel rol " + rol + " amb el client d'aplicacio " + appClient + " : " + usernamesClientApp);
 		} catch (Exception ex) {
 			numExcepcions++;
 			log.error("[Keycloak] No s'han obtingut usuaris per client d'aplicació amb el rol " + rol, ex);
@@ -409,14 +412,14 @@ public class DadesUsuariPluginKeycloak extends KeyCloakUserInformationPlugin imp
 		try {
 			String personsClient = this.getPropertyRequired("pluginsib.userinformation.keycloak.client_id_for_user_autentication");
 			usernamesClientPersons = this.getUsernamesByRolOfClient(rol, personsClient);
-			log.info("[Keycloak] Usuaris pel rol " + rol + " amb el client de persones " + personsClient + " : " + usernamesClientPersons);
+			loggerPlugin.info("[Keycloak] Usuaris pel rol " + rol + " amb el client de persones " + personsClient + " : " + usernamesClientPersons);
 		} catch (Exception ex) {
 			numExcepcions++;
 			log.error("No s'han obtingut usuaris per client de persones amb el rol " + rol, ex);
 		}
 		try {
 			usersRealm = this.getUsernamesByRolOfRealm(rol);
-			log.info("[Keycloak] Usuaris del realm pel rol " + rol + " : " + usersRealm);
+			loggerPlugin.info("[Keycloak] Usuaris del realm pel rol " + rol + " : " + usersRealm);
 		} catch (Exception ex) {
 			numExcepcions++;
 			log.error("[Keycloak] No s'han obtingut usuaris per realm", ex);

@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.ejb;
 
@@ -47,7 +47,7 @@ import java.util.Map;
 /**
  * Implementació de ConsultaService que empra una clase delegada per accedir a la
  * funcionalitat del servei.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
@@ -201,7 +201,7 @@ public class ConsultaService extends AbstractService<es.caib.pinbal.logic.intf.s
 			boolean isAdmin) throws ConsultaNotFoundException, JustificantGeneracioException {
 		return getDelegateService().reintentarGeneracioJustificant(id, descarregar, isAdmin);
 	}
-	
+
 	@Override
 	@RolesAllowed("**")
 	public Page<ConsultaDto> findSimplesByFiltrePaginatPerDelegat(
@@ -400,7 +400,7 @@ public class ConsultaService extends AbstractService<es.caib.pinbal.logic.intf.s
 	public void autoTancarExpedientsPendents() {
 		getDelegateService().autoTancarExpedientsPendents();
 	}
-	
+
 	@Override
 	public void autoGenerarEmailReportEstat() {
 		getDelegateService().autoGenerarEmailReportEstat();
@@ -428,7 +428,7 @@ public class ConsultaService extends AbstractService<es.caib.pinbal.logic.intf.s
 	public boolean isOptimitzarTransaccionsNovaConsulta() {
 		return getDelegateService().isOptimitzarTransaccionsNovaConsulta();
 	}
-	
+
 	@Override
 	@RolesAllowed({"PBL_ADMIN", "PBL_REPORT"})
 	public List<InformeGeneralEstatDto> informeGeneralEstat(Date dataInici, Date dataFi) {
@@ -444,8 +444,8 @@ public class ConsultaService extends AbstractService<es.caib.pinbal.logic.intf.s
 	@Override
 	@RolesAllowed({"PBL_ADMIN", "PBL_REPRES"})
 	public List<InformeProcedimentServeiDto> informeUsuarisEntitatOrganProcedimentServei(
-			Long entitatId, 
-			String rolActual, 
+			Long entitatId,
+			String rolActual,
 			InformeRepresentantFiltreDto filtre){
 		return getDelegateService().informeUsuarisEntitatOrganProcedimentServei(entitatId, rolActual, filtre);
 	}
@@ -454,6 +454,12 @@ public class ConsultaService extends AbstractService<es.caib.pinbal.logic.intf.s
 	@RolesAllowed("**")
 	public ArbreRespostaDto generarArbreResposta(Long consultaId) throws Exception {
 		return getDelegateService().generarArbreResposta(consultaId);
+	}
+
+	@Override
+	@RolesAllowed("**")
+	public Map<String, Integer> countConsultaRecobrimentFromUser(String user) {
+		return getDelegateService().countConsultaRecobrimentFromUser(user);
 	}
 
 }

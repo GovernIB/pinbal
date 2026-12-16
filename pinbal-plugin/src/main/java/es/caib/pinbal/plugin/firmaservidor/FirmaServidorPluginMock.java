@@ -1,6 +1,7 @@
 package es.caib.pinbal.plugin.firmaservidor;
 
 import es.caib.pinbal.plugin.SistemaExternException;
+import es.caib.pinbal.plugin.utils.LoggerPlugin;
 import org.fundaciobit.pluginsib.core.v3.utils.AbstractPluginProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,13 +20,16 @@ import java.util.Properties;
  */
 public class FirmaServidorPluginMock extends AbstractPluginProperties implements FirmaServidorPlugin {
 
+	private LoggerPlugin loggerPlugin = new LoggerPlugin(logger);
+
 	public FirmaServidorPluginMock(String propertyKeyBase, Properties properties) {
 		super(propertyKeyBase, properties);
+		loggerPlugin.setMostrarLogs(Boolean.parseBoolean(properties.getProperty("es.caib.pinbal.log.plugin.FIRMASERV")));
 	}
 
 	@Override
 	public SignaturaResposta signar(SignaturaDades dades) throws SistemaExternException {
-		logger.debug("[MOCK] Firma en servidor simulada per al document '" + dades.getNom() + "' (sense contactar cap servei extern)");
+		loggerPlugin.debug("[MOCK] Firma en servidor simulada per al document '" + dades.getNom() + "' (sense contactar cap servei extern)");
 		return SignaturaResposta.builder()
 				.contingut(dades.getContingut())
 				.nom(dades.getNom())

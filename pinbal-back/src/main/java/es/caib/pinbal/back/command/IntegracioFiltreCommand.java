@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.back.command;
 
@@ -17,7 +17,7 @@ import java.util.Date;
 
 /**
  * Command per a filtrar les estadístiques.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Data
@@ -25,25 +25,28 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 public class IntegracioFiltreCommand {
-	
+
 	private String codi;
-	private Date data;
-	private String descripcio;	
-	private String idPeticio;	
+	private Date dataInici;
+	private Date dataFi;
+	private String descripcio;
+	private String idPeticio;
 	private IntegracioAccioTipusEnumDto tipus;
 	private IntegracioAccioEstatEnumDto estat;
-	private EntitatDto entitat;	
-	
+	private EntitatDto entitat;
+	private String codiUsuari;
+	private String codiEntitat;
+
 	public static IntegracioFiltreCommand asCommand(IntegracioFiltreDto dto) {
 		IntegracioFiltreCommand command = ConversioTipusHelper.convertir(
-				dto, 
+				dto,
 				IntegracioFiltreCommand.class);
 		return command;
 	}
-	
+
 	public static IntegracioFiltreDto asDto(IntegracioFiltreCommand command) {
 		IntegracioFiltreDto dto = ConversioTipusHelper.convertir(
-				command, 
+				command,
 				IntegracioFiltreDto.class);
 		return dto;
 	}

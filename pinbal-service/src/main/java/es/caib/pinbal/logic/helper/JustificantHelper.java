@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.helper;
 
@@ -82,7 +82,7 @@ import java.util.concurrent.ConcurrentMap;
 
 /**
  * Helper per a generar el justificant.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -101,6 +101,7 @@ public class JustificantHelper implements MessageSourceAware {
 	private final ConfigHelper configHelper;
 	private final ConsultaRepository consultaRepository;
 	private final HistoricConsultaRepository historicConsultaRepository;
+	private final LoggerHelper loggerHelper;
 
 	private MessageSource messageSource;
     private final ConcurrentMap<String, Object> expedientLocks = new ConcurrentHashMap<String, Object>();
@@ -519,7 +520,8 @@ public class JustificantHelper implements MessageSourceAware {
 	public FitxerDto generar(
 			IConsulta consulta,
 			ScspHelper scspHelper) throws IOException, XDocReportException, ParserConfigurationException, DocumentException, ScspException {
-		log.debug("[JUSTIFICANT] Es generarà el justificant de la consulta (id=" + consulta.getId() + ", consultaPeticioId=" + consulta.getScspPeticionId() + ", consultaSolicitudId=" + consulta.getScspSolicitudId() + ")");
+		loggerHelper.debug("[JUSTIFICANT] Es generarà el justificant de la consulta (id=" + consulta.getId() + ", consultaPeticioId=" + consulta.getScspPeticionId() + ", consultaSolicitudId=" + consulta.getScspSolicitudId() + ")", log, IntegracioHelper.INTCODI_SERVEIS_SCSP);
+//		log.debug("[JUSTIFICANT] Es generarà el justificant de la consulta (id=" + consulta.getId() + ", consultaPeticioId=" + consulta.getScspPeticionId() + ", consultaSolicitudId=" + consulta.getScspSolicitudId() + ")");
 		String arxiuNom = getNomArxiuGenerat(
 				consulta.getScspPeticionId(),
 				consulta.getScspSolicitudId());
@@ -529,8 +531,9 @@ public class JustificantHelper implements MessageSourceAware {
 		String extensioSortida = getExtensioSortida();
 		boolean convertir = !extensioSortida.equalsIgnoreCase(arxiuExtensio);
 		ByteArrayOutputStream baosGeneracio = new ByteArrayOutputStream();
-		log.debug("Generant el justificant per a la consulta a partir de la plantilla");
-		
+		loggerHelper.debug("Generant el justificant per a la consulta a partir de la plantilla", log, IntegracioHelper.INTCODI_SERVEIS_SCSP);
+//		log.debug("Generant el justificant per a la consulta a partir de la plantilla");
+
 		String accioDescripcio = "Generant el justificant per a la consulta";
 		Map<String, String> accioParams = new HashMap<>();
 		accioParams.put("consultaPeticioId", consulta.getScspPeticionId());
@@ -557,12 +560,12 @@ public class JustificantHelper implements MessageSourceAware {
 					accioParams,
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0);
-			
+
 		} catch (Exception ex) {
 
 			log.error("[JUSTIFICANT] S'ha produït un error al generar el justificant.", ex);
 			String errorDescripcio = "Error generant el justificant per a la consulta";
-			
+
 			integracioHelper.addAccioError(
 					idPeticio,
 					IntegracioHelper.INTCODI_SERVEIS_SCSP,
@@ -572,11 +575,11 @@ public class JustificantHelper implements MessageSourceAware {
 					System.currentTimeMillis() - t0,
 					errorDescripcio,
 					ex);
-			
+
 			throw ex;
 		}
-		
-		
+
+
 		FitxerDto fitxerDto = new FitxerDto();
 		fitxerDto.setNom(
 				getNomArxiuJustificant(
@@ -733,7 +736,7 @@ public class JustificantHelper implements MessageSourceAware {
 	/*public void imprimirAmbPlantillaProva(ElementArbre arbre) throws Exception {
 		Configuration cfg = new Configuration();
 		cfg.setTemplateLoader(
-				new FileTemplateLoader(new File(PLANTILLA_PATH)));  
+				new FileTemplateLoader(new File(PLANTILLA_PATH)));
 		cfg.setObjectWrapper(ObjectWrapper.BEANS_WRAPPER);
 		Template tpl = cfg.getTemplate("justificant.ftl");
 		OutputStreamWriter output = new OutputStreamWriter(System.out);

@@ -29,18 +29,20 @@ public class PluginMetricHelper {
     private static List<IntegracioApp> plugins = new ArrayList<>();
     static {
         plugins.add(IntegracioApp.USR);
-        plugins.add(IntegracioApp.SIG);
+//        plugins.add(IntegracioApp.SIG);
         plugins.add(IntegracioApp.PFI);
         plugins.add(IntegracioApp.DIR);
         plugins.add(IntegracioApp.ARX);
-        plugins.add(IntegracioApp.CUS);
+//        plugins.add(IntegracioApp.CUS);
+        plugins.add(IntegracioApp.DCM);
 
         getMetrica(IntegracioApp.USR);
-        getMetrica(IntegracioApp.SIG);
+//        getMetrica(IntegracioApp.SIG);
         getMetrica(IntegracioApp.PFI);
         getMetrica(IntegracioApp.DIR);
         getMetrica(IntegracioApp.ARX);
-        getMetrica(IntegracioApp.CUS);
+//        getMetrica(IntegracioApp.CUS);
+        getMetrica(IntegracioApp.DCM);
     }
 
     @Getter

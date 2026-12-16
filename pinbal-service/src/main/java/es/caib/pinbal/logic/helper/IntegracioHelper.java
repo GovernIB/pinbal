@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.helper;
 
@@ -22,13 +22,13 @@ import java.util.Map;
 
 /**
  * Mètodes per a la gestió d'integracions.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @RequiredArgsConstructor
 @Component
 public class IntegracioHelper {
-	
+
 	private final UsuariHelper usuariHelper;
 
 	public static final int DEFAULT_MAX_ACCIONS = 20;
@@ -43,6 +43,7 @@ public class IntegracioHelper {
 	public static final String INTCODI_DADES_COMUNS = "DADES_COMUNS";
 
 	private final IntegracioAccioService integracioAccioService;
+	private final LoggerHelper loggerHelper;
 
 	public List<IntegracioDto> findAll() {
 		List<IntegracioDto> integracions = new ArrayList<IntegracioDto>();
@@ -71,16 +72,16 @@ public class IntegracioHelper {
 
 		IntegracioAccioDto accio = new IntegracioAccioDto();
 		accio.setIdPeticio(idPeticio);
-		
+
 //		accio.setIntegracio(novaIntegracio(integracioCodi));
 		accio.setCodi(integracioCodi);
-		
+
 		accio.setData(new Date());
 		accio.setDescripcio(descripcio);
-		
+
 //		accio.setParametres(parametres);
 		accio.setParametres(this.buildParams(parametres));
-		
+
 		accio.setTipus(tipus);
 		accio.setTempsResposta(tempsResposta);
 		accio.setEstat(IntegracioAccioEstatEnumDto.OK);
@@ -92,7 +93,8 @@ public class IntegracioHelper {
 			logger.error("Error guardant accio OK al monitor d'integració ({})", integracioCodi, e);
 		}
 
-		logger.debug(descripcio + ", Parametres: " + parametres + ", Temps resposta: " + tempsResposta);
+		loggerHelper.debug(descripcio + ", Parametres: " + parametres + ", Temps resposta: " + tempsResposta, logger, integracioCodi);
+//		logger.debug(descripcio + ", Parametres: " + parametres + ", Temps resposta: " + tempsResposta);
 	}
 
 //	Adaptat per BBDD
@@ -108,7 +110,7 @@ public class IntegracioHelper {
 		}
 		return parametresDto;
 	}
-	
+
 	public void addAccioError(String integracioCodi, String desc, Map<String, String> params, IntegracioAccioTipusEnumDto tipus, long tempsResposta, String errorDesc, Throwable t) {
 		addAccioError("", integracioCodi, desc, params, tipus, tempsResposta, errorDesc, t);
 	}
@@ -132,7 +134,7 @@ public class IntegracioHelper {
 				null);
 	}
 
-//	Adaptat per BBDD	
+//	Adaptat per BBDD
 	public void addAccioError(
 			String idPeticio,
 			String integracioCodi,
@@ -145,16 +147,16 @@ public class IntegracioHelper {
 
 		IntegracioAccioDto accio = new IntegracioAccioDto();
 		accio.setIdPeticio(idPeticio != null ? idPeticio : "--");
-		
+
 //		accio.setIntegracio(novaIntegracio(integracioCodi));
 		accio.setCodi(integracioCodi);
-		
+
 		accio.setData(new Date());
 		accio.setDescripcio(descripcio);
-		
+
 //		accio.setParametres(parametres);
 		accio.setParametres(this.buildParams(parametres));
-		
+
 		accio.setTipus(tipus);
 		accio.setTempsResposta(tempsResposta);
 		accio.setEstat(IntegracioAccioEstatEnumDto.ERROR);

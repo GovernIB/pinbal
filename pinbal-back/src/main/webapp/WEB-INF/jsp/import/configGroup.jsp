@@ -23,7 +23,16 @@
             <form:form id="filtre" method="post" cssClass="form-update-config form-horizontal" modelAttribute="config_${configKey}">
                 <form:hidden path="key"/>
                 <div class="form-group">
-                    <label for="config_${config.key}" class="col-sm-3 control-label" style="word-wrap: break-word;"><spring:message code="${config.descriptionKey}"/></label>
+                    <label for="config_${config.key}" class="col-sm-3 control-label" style="word-wrap: break-word;">
+						<c:choose>
+							<c:when test="${fn:startsWith(config.key, 'es.caib.pinbal.log.servei.')}">
+								<spring:message code="${config.descriptionKey}">
+									<spring:argument value="${fn:replace(config.key, 'es.caib.pinbal.log.servei.', '')}" />
+								</spring:message>
+							</c:when>
+							<c:otherwise><spring:message code="${config.descriptionKey}"/></c:otherwise>
+						</c:choose>
+					</label>
                     <div class="col-sm-8">
                         <c:choose>
                             <c:when test="${config.typeCode == 'INT'}">

@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.helper;
 
@@ -25,7 +25,7 @@ import java.util.Set;
 
 /**
  * Helper per al mapeig de classes del model a DTOs.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Component
@@ -191,10 +191,10 @@ public class DtoMappingHelper {
 						field("entitat.nom", "entitatNom").
 						byDefault().toClassMap());
 		mapperFactory.registerClassMap(
-				ClassMapBuilder.map(IntegracioAccioEntity.class, IntegracioAccioDto.class).						
+				ClassMapBuilder.map(IntegracioAccioEntity.class, IntegracioAccioDto.class).
 						byDefault().toClassMap());
 		mapperFactory.registerClassMap(
-				ClassMapBuilder.map(IntegracioAccioParamEntity.class, IntegracioAccioParamDto.class).						
+				ClassMapBuilder.map(IntegracioAccioParamEntity.class, IntegracioAccioParamDto.class).
 						byDefault().toClassMap());
 		mapperFactory.registerClassMap(
 				ClassMapBuilder.map(ServeiCampGrup.class, ServeiCampGrupDto.class).

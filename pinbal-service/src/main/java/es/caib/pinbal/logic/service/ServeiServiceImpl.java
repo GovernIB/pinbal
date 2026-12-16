@@ -1,15 +1,10 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.service;
 
-import es.caib.pinbal.logic.helper.CacheHelper;
-import es.caib.pinbal.logic.helper.DtoMappingHelper;
-import es.caib.pinbal.logic.helper.PermisosHelper;
+import es.caib.pinbal.logic.helper.*;
 import es.caib.pinbal.logic.helper.PermisosHelper.ObjectIdentifierExtractor;
-import es.caib.pinbal.logic.helper.ServeiHelper;
-import es.caib.pinbal.logic.helper.ServeiXsdHelper;
-import es.caib.pinbal.logic.helper.UsuariHelper;
 import es.caib.pinbal.logic.intf.dto.ArbreDto;
 import es.caib.pinbal.logic.intf.dto.ClauPrivadaDto;
 import es.caib.pinbal.logic.intf.dto.ClauPublicaDto;
@@ -61,20 +56,7 @@ import es.caib.pinbal.persist.entity.ServeiConfig.JustificantTipus;
 import es.caib.pinbal.persist.entity.ServeiJustificantCamp;
 import es.caib.pinbal.persist.entity.ServeiRegla;
 import es.caib.pinbal.persist.entity.ServeiXsd;
-import es.caib.pinbal.persist.repository.ClauPrivadaRepository;
-import es.caib.pinbal.persist.repository.EntitatRepository;
-import es.caib.pinbal.persist.repository.EntitatServeiRepository;
-import es.caib.pinbal.persist.repository.EntitatUsuariRepository;
-import es.caib.pinbal.persist.repository.ProcedimentRepository;
-import es.caib.pinbal.persist.repository.ProcedimentServeiRepository;
-import es.caib.pinbal.persist.repository.ServeiBusRepository;
-import es.caib.pinbal.persist.repository.ServeiCampGrupRepository;
-import es.caib.pinbal.persist.repository.ServeiCampRepository;
-import es.caib.pinbal.persist.repository.ServeiConfigRepository;
-import es.caib.pinbal.persist.repository.ServeiJustificantCampRepository;
-import es.caib.pinbal.persist.repository.ServeiReglaRepository;
-import es.caib.pinbal.persist.repository.ServeiRepository;
-import es.caib.pinbal.persist.repository.ServeiXsdRepository;
+import es.caib.pinbal.persist.repository.*;
 import es.caib.pinbal.scsp.ScspHelper;
 import es.caib.pinbal.scsp.XmlHelper.DadesEspecifiquesNode;
 import es.caib.pinbal.scsp.tree.Node;
@@ -126,7 +108,7 @@ import java.util.Set;
 
 /**
  * Implementació dels mètodes per a interactuar amb les funcionalitats SCSP.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -160,6 +142,7 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 	private final CacheHelper cacheHelper;
 
 	private final MutableAclService aclService;
+	private final ConfigRepository configRepository;
 
 	private ApplicationContext applicationContext;
 	private MessageSource messageSource;
@@ -332,6 +315,8 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 					BasePermission.READ,
 					aclService);
 		}
+
+		configRepository.insertConfigLogServei(LoggerHelper.PREFIX_SERVEI + servei.getCodi());
 		return servei;
 	}
 
@@ -412,6 +397,8 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 			serveiConfigRepository.delete(serveiConfig);
 		cacheHelper.evictDadesEspecifiques(serveiCodi);
 		cacheHelper.evictServeis();
+
+		configRepository.deleteByKey(LoggerHelper.PREFIX_SERVEI + serveiCodi);
 		return servei;
 	}
 
@@ -1953,11 +1940,11 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 			modificats.addAll(Arrays.asList(grupsModificats));
 		}
 		return reglaHelper.getGrupFormProperties(servei, modificats);
-	}	
-	
+	}
+
 	@Override
-	public List<ServeiDto> getServeis(String text) {		
-		List<Servei> serveiList = serveiRepository.findByCodiAndDescripcioLikeText(text);		
+	public List<ServeiDto> getServeis(String text) {
+		List<Servei> serveiList = serveiRepository.findByCodiAndDescripcioLikeText(text);
 		List<ServeiDto> serveiDtoList = new ArrayList<ServeiDto>();
 		for (Servei servei: serveiList) {
 			ServeiDto serveiDto = new ServeiDto();
@@ -1965,18 +1952,18 @@ public class ServeiServiceImpl implements ServeiService, ApplicationContextAware
 			serveiDto.setCodi(servei.getCodi());
 			serveiDto.setDescripcio(servei.getDescripcio());
 			serveiDtoList.add(serveiDto);
-		}		
-		return serveiDtoList;		
+		}
+		return serveiDtoList;
 	}
-	
+
 	@Override
 	@Transactional
 	public ServeiDto getServeiDtoByCodi(String serveiCodi) throws ServeiNotFoundException {
 		Servicio servicio = getServicioByCode(serveiCodi);
 		ServeiDto serveiDto = toServeiDto(servicio);
-		return serveiDto;		
+		return serveiDto;
 	}
-	
+
 	private Servei getServeiByCodi(String serveiCodi) throws ServeiNotFoundException {
 		List<Servei> serveis = serveiRepository.findByCode(serveiCodi);
 		if (serveis.size() == 0) {

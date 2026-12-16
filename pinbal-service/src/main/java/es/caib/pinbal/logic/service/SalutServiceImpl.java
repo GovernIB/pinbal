@@ -1,5 +1,5 @@
 /**
- * 
+ *
  */
 package es.caib.pinbal.logic.service;
 
@@ -52,7 +52,7 @@ import java.util.Properties;
 
 /**
  * Implementació dels mètodes per a gestionar l'aplicació.
- * 
+ *
  * @author Limit Tecnologies <limit@limit.es>
  */
 @Slf4j
@@ -84,8 +84,9 @@ public class SalutServiceImpl implements SalutService {
         for (Servei servei: serveisActius) {
             integracions.put(
                     servei.getCodi(),
-                    new IntegracioInfo(servei.getCodi(), servei.getDescripcio()));
+                    new IntegracioInfo(servei.getCodi(), servei.getCodi() + " - " + servei.getDescripcio()));
         }
+		integracions.putAll(SubsistemaMetricHelper.getIntegracions());
         return new ArrayList<>(integracions.values());
     }
 
