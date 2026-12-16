@@ -588,21 +588,12 @@ public class ScspHelper {
             if (servicio == null)
                 continue;
 
-            ServicioOrganismoCesionario serveiOrganisme = getServeiEnOrganisme(serveiActiu, serviciosOrganismoCesionario);
             ClavePrivada clavePrivada = getClauSignatura(serveiActiu, aliesClauFirmaEntitat, servicio.getClaveFirma());
-
-            if (serveiOrganisme == null) {
-                ServicioOrganismoCesionario servicioOrganismo = new ServicioOrganismoCesionario();
-                servicioOrganismo.setOrganismo(organismoCesionario);
-                servicioOrganismo.setServicio(servicio);
-                servicioOrganismo.setClavePrivada(clavePrivada);
-                servicioOrganismo.setFechaAlta(new Date());
-                servicioOrganismo.setBloqueado(false);
-                getPinbalDao().save(servicioOrganismo);
-			} else if (clavePrivada != null) {
-                serveiOrganisme.setClavePrivada(clavePrivada);
-                getPinbalDao().save(serveiOrganisme);
-            }
+            desarClauServeiOrganisme(
+                    organismoCesionario,
+                    servicio,
+                    getServeisEnOrganisme(serveiActiu, serviciosOrganismoCesionario),
+                    clavePrivada);
 		}
 	}
 
@@ -620,25 +611,16 @@ public class ScspHelper {
         OrganismoCesionario organismoCesionario = getOrganismoCesionarioAmbCif(cif);
         List<ServicioOrganismoCesionario> serviciosOrganismoCesionario = getServicioOrganismoCesionarioDao().select(servicio, organismoCesionario);
 
-        // Crea els serviciosOrganismoCesionario que no existeixen, o actualitza la clau en cas necessari
-        ServicioOrganismoCesionario serveiOrganisme = getServeiEnOrganisme(servei, serviciosOrganismoCesionario);
+        // Crea el serviciosOrganismoCesionario si no existeix, o n'actualitza la clau
         ClavePrivada clavePrivada = aliesClauFirmaEntitat != null ? getClavePrivadaDao().selectByAlias(aliesClauFirmaEntitat) : null;
         if (clavePrivada == null) {
             clavePrivada = servicio.getClaveFirma();
         }
-
-        if (serveiOrganisme == null) {
-            ServicioOrganismoCesionario servicioOrganismo = new ServicioOrganismoCesionario();
-            servicioOrganismo.setOrganismo(organismoCesionario);
-            servicioOrganismo.setServicio(servicio);
-            servicioOrganismo.setClavePrivada(clavePrivada);
-            servicioOrganismo.setFechaAlta(new Date());
-            servicioOrganismo.setBloqueado(false);
-            getPinbalDao().save(servicioOrganismo);
-        } else if (clavePrivada != null) {
-            serveiOrganisme.setClavePrivada(clavePrivada);
-            getPinbalDao().save(serveiOrganisme);
-        }
+        desarClauServeiOrganisme(
+                organismoCesionario,
+                servicio,
+                getServeisEnOrganisme(servei, serviciosOrganismoCesionario),
+                clavePrivada);
     }
 
     private String obtenirCodiCertificat(ServicioOrganismoCesionario servicioOrganismoCesionario) {
@@ -649,15 +631,61 @@ public class ScspHelper {
         return null;
     }
 
-    private ServicioOrganismoCesionario getServeiEnOrganisme(String codiServei, List<ServicioOrganismoCesionario> servicios) {
+    private List<ServicioOrganismoCesionario> getServeisEnOrganisme(String codiServei, List<ServicioOrganismoCesionario> servicios) {
+        List<ServicioOrganismoCesionario> resultat = new ArrayList<>();
+        if (servicios == null) {
+            return resultat;
+        }
         for (ServicioOrganismoCesionario servicio : servicios) {
             if (servicio != null
                     && servicio.getServicio() != null
                     && codiServei.equals(servicio.getServicio().getCodCertificado())) {
-                return servicio;
+                resultat.add(servicio);
             }
         }
-        return null;
+        return resultat;
+    }
+
+    /**
+     * Assigna la clau de signatura a l'autorització de l'organisme per al servei, creant-la si no
+     * existeix.
+     *
+     * <p>La clau s'assigna a TOTS els registres existents de l'organisme i el servei, no només al
+     * primer: la llibreria SCSP (HandlerAliasSelector) signa amb la primera clau vàlida de tots els
+     * registres actius, així que un registre que conservàs la clau anterior la continuaria fent
+     * servir. Només n'hi hauria d'haver un, però les versions anteriors en podien haver creat de
+     * duplicats en lloc d'actualitzar-los.</p>
+     *
+     * <p>Si no hi ha clau a assignar (null), els registres existents no es modifiquen.</p>
+     */
+    private void desarClauServeiOrganisme(
+            OrganismoCesionario organismo,
+            Servicio servicio,
+            List<ServicioOrganismoCesionario> existents,
+            ClavePrivada clavePrivada) {
+        if (existents.isEmpty()) {
+            LOGGER.debug("Creant nou ServicioOrganismoCesionario (servei=" + servicio.getCodCertificado() + ")");
+            ServicioOrganismoCesionario servicioOrganismo = new ServicioOrganismoCesionario();
+            servicioOrganismo.setOrganismo(organismo);
+            servicioOrganismo.setServicio(servicio);
+            servicioOrganismo.setClavePrivada(clavePrivada);
+            servicioOrganismo.setFechaAlta(new Date());
+            servicioOrganismo.setBloqueado(false);
+            getPinbalDao().saveOrUpdate(servicioOrganismo);
+            return;
+        }
+        if (clavePrivada == null) {
+            return;
+        }
+        if (existents.size() > 1) {
+            LOGGER.warn("Hi ha " + existents.size() + " ServicioOrganismoCesionario per a l'organisme "
+                    + (organismo != null ? organismo.getCif() : null) + " i el servei "
+                    + servicio.getCodCertificado() + ": s'assigna la clau a tots");
+        }
+        for (ServicioOrganismoCesionario existent : existents) {
+            existent.setClavePrivada(clavePrivada);
+            getPinbalDao().saveOrUpdate(existent);
+        }
     }
 
     private ClavePrivada getClauSignatura(String servei, String aliesClauFirmaEntitat, ClavePrivada defaultClavePrivada) {
@@ -701,28 +729,8 @@ public class ScspHelper {
             throw new IllegalArgumentException("ClavePrivada de firma no trobada per servei: " + servicio.getCodCertificado());
         }
 
-        // Buscar ServicioOrganismoCesionario existent
-        ServicioOrganismoCesionario servicioOrganismo = null;
         List<ServicioOrganismoCesionario> servicios = getServicioOrganismoCesionarioDao().select(servicio, organismo);
-        if (servicios != null && !servicios.isEmpty()) {
-            servicioOrganismo = servicios.get(0);
-        }
-
-        if (servicioOrganismo == null) {
-            // Crear nou
-            LOGGER.debug("Creant nou ServicioOrganismoCesionario");
-            servicioOrganismo = new ServicioOrganismoCesionario();
-            servicioOrganismo.setOrganismo(organismo);
-            servicioOrganismo.setServicio(servicio);
-            servicioOrganismo.setFechaAlta(new Date());
-            servicioOrganismo.setBloqueado(false);
-        } else {
-            LOGGER.debug("Actualitzant ServicioOrganismoCesionario existent");
-        }
-
-        // Assignar el certificat
-        servicioOrganismo.setClavePrivada(claveFirma);
-        getPinbalDao().save(servicioOrganismo);
+        desarClauServeiOrganisme(organismo, servicio, getServeisEnOrganisme(codiServei, servicios), claveFirma);
 
         LOGGER.debug("ServicioOrganismoCesionario desat correctament");
 
@@ -761,32 +769,8 @@ public class ScspHelper {
             throw new IllegalArgumentException("ClavePrivada no trobada amb alias: " + certificatAlias);
         }
 
-        // Buscar ServicioOrganismoCesionario existent
         List<ServicioOrganismoCesionario> servicios = getServicioOrganismoCesionarioDao().select(servicio, organismo);
-
-        ServicioOrganismoCesionario servicioOrganismo = null;
-        for (ServicioOrganismoCesionario so : servicios) {
-            if (so.getServicio() != null && codiServei.equals(so.getServicio().getCodCertificado())) {
-                servicioOrganismo = so;
-                break;
-            }
-        }
-
-        if (servicioOrganismo == null) {
-            // Crear nou
-            LOGGER.debug("Creant nou ServicioOrganismoCesionario");
-            servicioOrganismo = new ServicioOrganismoCesionario();
-            servicioOrganismo.setOrganismo(organismo);
-            servicioOrganismo.setServicio(servicio);
-            servicioOrganismo.setFechaAlta(new Date());
-            servicioOrganismo.setBloqueado(false);
-        } else {
-            LOGGER.debug("Actualitzant ServicioOrganismoCesionario existent");
-        }
-
-        // Assignar el certificat
-        servicioOrganismo.setClavePrivada(clavePrivada);
-        getPinbalDao().save(servicioOrganismo);
+        desarClauServeiOrganisme(organismo, servicio, getServeisEnOrganisme(codiServei, servicios), clavePrivada);
 
         LOGGER.debug("ServicioOrganismoCesionario desat correctament");
     }
