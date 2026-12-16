@@ -46,6 +46,11 @@ public class EjbClientConfig {
 		return getLocalEjbFactoyBean(GestioRestService.class);
 	}
 
+	@Bean
+	public LocalStatelessSessionProxyFactoryBean aplicacioClientService() {
+		return getLocalEjbFactoyBean(AplicacioClientService.class);
+	}
+
 
 	private LocalStatelessSessionProxyFactoryBean getLocalEjbFactoyBean(Class<?> serviceClass) {
 

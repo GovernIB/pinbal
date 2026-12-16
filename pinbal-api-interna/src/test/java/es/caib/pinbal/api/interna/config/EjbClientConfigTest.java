@@ -1,5 +1,6 @@
 package es.caib.pinbal.api.interna.config;
 
+import es.caib.pinbal.logic.intf.service.AplicacioClientService;
 import es.caib.pinbal.logic.intf.service.EntitatService;
 import es.caib.pinbal.logic.intf.service.EstadisticaService;
 import es.caib.pinbal.logic.intf.service.GestioRestService;
@@ -49,5 +50,12 @@ public class EjbClientConfigTest {
         assertEquals("java:app/pinbal-ejb/GestioRestService", bean.getJndiName());
         assertEquals(GestioRestService.class, bean.getBusinessInterface());
         assertTrue(bean instanceof LocalStatelessSessionProxyFactoryBean);
+    }
+
+    @Test
+    public void testAplicacioClientService() {
+        LocalStatelessSessionProxyFactoryBean bean = config.aplicacioClientService();
+        assertEquals("java:app/pinbal-ejb/AplicacioClientService", bean.getJndiName());
+        assertEquals(AplicacioClientService.class, bean.getBusinessInterface());
     }
 }

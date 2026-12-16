@@ -27,3 +27,21 @@ CREATE TABLE pbl_limit_consulta_reobriment (
 );
 
 GRANT SELECT, UPDATE, INSERT, DELETE ON pbl_limit_consulta_reobriment TO www_pinbal;
+
+-- #368 Registrar les aplicacions client que es connecten a pinbal per recobriment
+CREATE TABLE pbl_aplicacio_client (
+	id                NUMBER(19)          NOT NULL,
+	usuari_codi       VARCHAR2(64 CHAR)   NOT NULL,
+	api               VARCHAR2(16 CHAR)   NOT NULL,
+	client            VARCHAR2(255 CHAR)  NOT NULL,
+	darrera_ip        VARCHAR2(64 CHAR),
+	data_primera      TIMESTAMP           NOT NULL,
+	data_darrera      TIMESTAMP           NOT NULL,
+	data_darrer_error TIMESTAMP,
+	num_peticions     NUMBER(19)          NOT NULL,
+	num_errors        NUMBER(19)          NOT NULL,
+	CONSTRAINT pbl_aplicacio_client_pk PRIMARY KEY (id),
+	CONSTRAINT pbl_aplicacio_client_uk UNIQUE (usuari_codi, api, client)
+);
+
+GRANT SELECT, UPDATE, INSERT, DELETE ON pbl_aplicacio_client TO www_pinbal;

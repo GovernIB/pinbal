@@ -309,6 +309,7 @@ body {
 									<li><a href="<c:url value="/scsp/claupublica"/>"><spring:message code="decorator.menu.scsp.claus.publiques"/></a></li>
 									<li><a href="<c:url value="/scsp/clauprivada"/>"><spring:message code="decorator.menu.scsp.clau.privada"/></a></li>
 									<li><a href="<c:url value="/limitConRec"/>"><spring:message code="decorator.menu.limit.consulta.recobriment"/></a></li>
+									<li><a href="<c:url value="/aplicacioClient"/>"><spring:message code="decorator.menu.aplicacio.client"/></a></li>
 								</ul>
 								<script type="application/javascript">
 									$("#menu_adm_config").dropdown();

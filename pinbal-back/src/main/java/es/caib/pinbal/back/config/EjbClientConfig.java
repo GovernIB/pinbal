@@ -232,6 +232,11 @@ public class EjbClientConfig {
 	}
 
 	@Bean
+	public LocalStatelessSessionProxyFactoryBean aplicacioClientService() {
+		return getLocalEjbFactoyBean(AplicacioClientService.class, false);
+	}
+
+	@Bean
 	public LocalStatelessSessionProxyFactoryBean diagnosticService() {
 		return getLocalEjbFactoyBean(DiagnosticService.class, false);
 	}

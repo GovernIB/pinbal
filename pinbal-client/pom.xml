@@ -90,6 +90,23 @@
 		</dependency>
 	</dependencies>
 	<build>
+		<resources>
+			<!-- Versió del client per a la capçalera User-Agent (#368) -->
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+				<includes>
+					<include>es/caib/pinbal/client/pinbal-client.properties</include>
+				</includes>
+			</resource>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>false</filtering>
+				<excludes>
+					<exclude>es/caib/pinbal/client/pinbal-client.properties</exclude>
+				</excludes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

@@ -3,13 +3,17 @@
 --
 -- Desfà 01_update_ddl_2.0.2.sql i 02_update_dml_2.0.2.sql. S'ha d'executar AMB L'USUARI
 -- PROPIETARI DE L'ESQUEMA i DESPRÉS d'haver tornat a desplegar la versió 2.0.1.
--- ATENCIÓ: es perden els correus alternatius dels usuaris i els límits per aplicació configurats.
+-- ATENCIÓ: es perden els correus alternatius dels usuaris, els límits per aplicació configurats
+-- i el registre d'aplicacions client.
 -- =====================================================================================
 
 -- #344 i #367: propietats i grups de configuració
 DELETE FROM pbl_config WHERE group_code IN ('GENERAL_LIMIT_CONSULTA_REOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
 DELETE FROM pbl_config_group WHERE code IN ('GENERAL_LIMIT_CONSULTA_REOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
 COMMIT;
+
+-- #368 Registre d'aplicacions client
+DROP TABLE pbl_aplicacio_client;
 
 -- #344 Taula de límits per aplicació
 DROP TABLE pbl_limit_consulta_reobriment;

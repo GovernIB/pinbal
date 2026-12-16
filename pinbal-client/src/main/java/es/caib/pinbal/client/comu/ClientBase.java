@@ -208,6 +208,7 @@ public abstract class ClientBase {
 		ResteasyClientBuilder builder = new ResteasyClientBuilder();
 		builder.register(new JacksonJsonProvider(mapper));
 		builder.register(cookieFilter);
+		builder.register(new UserAgentFilter());
 		if (timeoutConnect != null) {
 			builder.connectTimeout(timeoutConnect, TimeUnit.MILLISECONDS);
 		}

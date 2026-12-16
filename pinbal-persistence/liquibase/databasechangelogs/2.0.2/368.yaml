@@ -1,0 +1,61 @@
+databaseChangeLog:
+    - changeSet:
+          id: create-table-pbl-aplicacio-client
+          author: Limit
+          comment: "#368 Registrar les aplicacions client que es connecten a pinbal per recobriment"
+          changes:
+              - createTable:
+                    tableName: PBL_APLICACIO_CLIENT
+                    columns:
+                        - column:
+                              name: ID
+                              type: NUMBER(19)
+                              constraints:
+                                  nullable: false
+                                  primaryKey: true
+                                  primaryKeyName: PBL_APLICACIO_CLIENT_PK
+                        - column:
+                              name: USUARI_CODI
+                              type: VARCHAR2(64 CHAR)
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: API
+                              type: VARCHAR2(16 CHAR)
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: CLIENT
+                              type: VARCHAR2(255 CHAR)
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: DARRERA_IP
+                              type: VARCHAR2(64 CHAR)
+                        - column:
+                              name: DATA_PRIMERA
+                              type: TIMESTAMP
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: DATA_DARRERA
+                              type: TIMESTAMP
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: DATA_DARRER_ERROR
+                              type: TIMESTAMP
+                        - column:
+                              name: NUM_PETICIONS
+                              type: NUMBER(19)
+                              constraints:
+                                  nullable: false
+                        - column:
+                              name: NUM_ERRORS
+                              type: NUMBER(19)
+                              constraints:
+                                  nullable: false
+              - addUniqueConstraint:
+                    tableName: PBL_APLICACIO_CLIENT
+                    columnNames: USUARI_CODI, API, CLIENT
+                    constraintName: PBL_APLICACIO_CLIENT_UK
