@@ -66,6 +66,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -142,20 +143,41 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 		}
 	}
 
+	private static boolean matchesToday(String cron) {
+		try {
+			CronExpression expression = CronExpression.parse(cron);
+			LocalDate today = LocalDate.now();
+			LocalDateTime startOfDay = today.atStartOfDay();
+
+			// Calcular la próxima ejecución desde el inicio del día
+			LocalDateTime nextExecution = expression.next(startOfDay);
+
+			if (nextExecution == null) {
+				return false;
+			}
+
+			// Verificar si la próxima ejecución es hoy
+			return nextExecution.toLocalDate().equals(today);
+		} catch (Exception e) {
+			return false; // Si el cron es inválido
+		}
+	}
+
 	private void checkLimitConsultesRecobreiment() throws ScspException {
-		String horariLaboral = configHelper.getConfig("es.caib.pinbal.horari.laboral", "* * 7-16 * * MON-FRI");
+		String horariLaboral = configHelper.getConfig("es.caib.pinbal.horari.laboral", "* * 7-15 * * MON-FRI");
 
 		boolean inHorariLaboral = matchesNow(horariLaboral);
+		boolean inDiaLaboral = matchesToday(horariLaboral);
 		String user = SecurityContextHolder.getContext().getAuthentication().getName();
 		LimitConsultaRecobrimentDto limitConsultaRecobrimentDto = limitConsultaRecobrimentService.findByUsuariCodi(user);
 		if (limitConsultaRecobrimentDto == null) limitConsultaRecobrimentDto = new LimitConsultaRecobrimentDto();
 		if (limitConsultaRecobrimentDto.getLimitMinutLaboral() == null) limitConsultaRecobrimentDto.setLimitMinutLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.minut.laboral", "4")));
 		if (limitConsultaRecobrimentDto.getLimitMinutNoLaboral() == null) limitConsultaRecobrimentDto.setLimitMinutNoLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.minut.no.laboral", "8")));
 		if (limitConsultaRecobrimentDto.getLimitDiaLaboral() == null) limitConsultaRecobrimentDto.setLimitDiaLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.dia.laboral", "8000")));
-		if (limitConsultaRecobrimentDto.getLimitDiaNoLaboral() == null) limitConsultaRecobrimentDto.setLimitDiaNoLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.dia.no.laboral", "1000")));
+		if (limitConsultaRecobrimentDto.getLimitDiaNoLaboral() == null) limitConsultaRecobrimentDto.setLimitDiaNoLaboral(Integer.valueOf(configHelper.getConfig("es.caib.pinbal.limit.dia.no.laboral", "10000")));
 
 		Integer limitMinut = inHorariLaboral ?limitConsultaRecobrimentDto.getLimitMinutLaboral() : limitConsultaRecobrimentDto.getLimitMinutNoLaboral();
-		Integer limitDia = inHorariLaboral ?limitConsultaRecobrimentDto.getLimitDiaLaboral() : limitConsultaRecobrimentDto.getLimitDiaNoLaboral();
+		Integer limitDia = inDiaLaboral ?limitConsultaRecobrimentDto.getLimitDiaLaboral() : limitConsultaRecobrimentDto.getLimitDiaNoLaboral();
 		Map<String, Integer> count = consultaService.countConsultaRecobrimentFromUser(user);
 
 		if ( limitMinut <= count.get("minut") ) {
@@ -167,13 +189,13 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 	}
 
 	public Respuesta peticionSincrona(Peticion peticion, boolean justificantGestionatPerAplicacio) throws ScspException {
+		this.checkLimitConsultesRecobreiment();
 		String codigoCertificado = peticion.getAtributos().getCodigoCertificado();
 		log.debug("Processant petició síncrona al servei web del recobriment (codCertificado=" + codigoCertificado + ")");
         long startTime = System.currentTimeMillis();
 		List<RecobrimentSolicitudDto> solicituds = validarIObtenirSolicituds(peticion, 1);
 		marcarJustificantGestionatPerAplicacio(solicituds, justificantGestionatPerAplicacio);
 
-		this.checkLimitConsultesRecobreiment();
 
 		try {
 			ConsultaDto consulta = novaConsultaRecobriment(

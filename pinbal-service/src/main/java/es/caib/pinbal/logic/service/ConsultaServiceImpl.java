@@ -4199,16 +4199,16 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		Map<String, Integer> result = new HashMap<String, Integer>();
 
 		LocalDateTime now = LocalDateTime.now();
-		LocalDateTime inicioMinuto = now.withSecond(0).withNano(0);
-		LocalDateTime finMinuto = inicioMinuto.plusMinutes(1).minusNanos(1);
+		LocalDateTime inicioMinuto = now;
+		LocalDateTime finMinuto = now.minusSeconds(60);
 
-		Integer conteoMinuto = consultaRepository.countByCreatedByCodiAndCreatedDateBetween(user, toDate(inicioMinuto), toDate(finMinuto));
+		Integer conteoMinuto = consultaRepository.countConsultaRecobrimentFromUser(user, toDate(inicioMinuto), toDate(finMinuto));
 		result.put("minut", conteoMinuto);
 
 		LocalDateTime inicioDia = now.toLocalDate().atStartOfDay();
 		LocalDateTime finDia = inicioDia.plusDays(1).minusNanos(1);
 
-		Integer conteoDia = consultaRepository.countByCreatedByCodiAndCreatedDateBetween(user, toDate(inicioDia), toDate(finDia));
+		Integer conteoDia = consultaRepository.countConsultaRecobrimentFromUser(user, toDate(inicioDia), toDate(finDia));
 		result.put("dia", conteoDia);
 		return result;
 	}

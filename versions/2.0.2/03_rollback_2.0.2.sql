@@ -8,15 +8,15 @@
 -- =====================================================================================
 
 -- #344 i #367: propietats i grups de configuració
-DELETE FROM pbl_config WHERE group_code IN ('GENERAL_LIMIT_CONSULTA_REOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
-DELETE FROM pbl_config_group WHERE code IN ('GENERAL_LIMIT_CONSULTA_REOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
+DELETE FROM pbl_config WHERE group_code IN ('GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
+DELETE FROM pbl_config_group WHERE code IN ('GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
 COMMIT;
 
 -- #368 Registre d'aplicacions client
 DROP TABLE pbl_aplicacio_client;
 
 -- #344 Taula de límits per aplicació
-DROP TABLE pbl_limit_consulta_reobriment;
+DROP TABLE pbl_limit_consulta_recobriment;
 
 -- #292 Correu alternatiu
 ALTER TABLE pbl_usuari DROP COLUMN email_alternatiu;

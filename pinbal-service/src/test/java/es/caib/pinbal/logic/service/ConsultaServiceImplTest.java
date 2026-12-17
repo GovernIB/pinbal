@@ -197,7 +197,7 @@ public class ConsultaServiceImplTest {
 	@Test
 	public void countConsultaRecobrimentFromUser_test() {
 		String user = "USERNAME";
-		when(consultaRepository.countByCreatedByCodiAndCreatedDateBetween(eq(user), any(), any())).thenReturn(1);
+		when(consultaRepository.countConsultaRecobrimentFromUser(eq(user), any(), any())).thenReturn(1);
 		Map<String, Integer> result = consultaService.countConsultaRecobrimentFromUser(user);
 		Assertions.assertEquals(1, result.get("minut"));
 		Assertions.assertEquals(1, result.get("dia"));

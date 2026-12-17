@@ -5,7 +5,7 @@ databaseChangeLog:
           comment: Afegir límits de peticions de consultes per recobriment
           changes:
               - createTable:
-                    tableName: PBL_LIMIT_CONSULTA_REOBRIMENT
+                    tableName: PBL_LIMIT_CONSULTA_RECOBRIMENT
                     columns:
                         - column:
                               name: ID
@@ -41,7 +41,7 @@ databaseChangeLog:
           author: sglesias
           changes:
               - addPrimaryKey:
-                    tableName: PBL_LIMIT_CONSULTA_REOBRIMENT
+                    tableName: PBL_LIMIT_CONSULTA_RECOBRIMENT
                     columnNames: ID
                     constraintName: PBL_LIMIT_REOBRIMENT_PK
 

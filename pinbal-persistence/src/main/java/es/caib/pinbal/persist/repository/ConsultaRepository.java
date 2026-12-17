@@ -357,7 +357,15 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 	@Query(value = "UPDATE PBL_CONSULTA SET LASTMODIFIEDBY_CODI = :codiNou WHERE LASTMODIFIEDBY_CODI = :codiAntic", nativeQuery = true)
 	int updateLastModifiedByCodi(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
 
-	Integer countByCreatedByCodiAndCreatedDateBetween(String createdByCodi, Date createdDateAfter, Date createdDateBefore);
+	@Query("SELECT COUNT(e) FROM Consulta e " +
+		"WHERE e.createdBy.codi = :createdByCodi" +
+		" AND e.createdDate BETWEEN :createdDateAfter AND :createdDateBefore" +
+		" AND e.recobriment = true")
+	Integer countConsultaRecobrimentFromUser(
+		@Param("createdByCodi") String createdByCodi,
+		@Param("createdDateAfter") Date createdDateAfter,
+		@Param("createdDateBefore") Date createdDateBefore
+	);
 
 //	@Modifying
 //	@Query(value = "UPDATE PBL_CONSULTA SET CREATEDBY_CODI = :codiNou " +

@@ -14,7 +14,7 @@
 ALTER TABLE pbl_usuari ADD email_alternatiu VARCHAR2(200 CHAR);
 
 -- #344 Afegir límits de peticions de consultes per recobriment
-CREATE TABLE pbl_limit_consulta_reobriment (
+CREATE TABLE pbl_limit_consulta_recobriment (
 	id            NUMBER(19)          NOT NULL,
 	usuari_codi   VARCHAR2(64 CHAR)   NOT NULL,
 	descripcio    VARCHAR2(255 CHAR)  NOT NULL,
@@ -22,11 +22,11 @@ CREATE TABLE pbl_limit_consulta_reobriment (
 	lim_min_nolab NUMBER,
 	lim_dia_lab   NUMBER,
 	lim_dia_nolab NUMBER,
-	CONSTRAINT pbl_limit_reobriment_pk PRIMARY KEY (id),
-	CONSTRAINT pbl_limit_reobriment_usu_uk UNIQUE (usuari_codi)
+	CONSTRAINT pbl_limit_recobriment_pk PRIMARY KEY (id),
+	CONSTRAINT pbl_limit_recobriment_usu_uk UNIQUE (usuari_codi)
 );
 
-GRANT SELECT, UPDATE, INSERT, DELETE ON pbl_limit_consulta_reobriment TO www_pinbal;
+GRANT SELECT, UPDATE, INSERT, DELETE ON pbl_limit_consulta_recobriment TO www_pinbal;
 
 -- #368 Registrar les aplicacions client que es connecten a pinbal per recobriment
 CREATE TABLE pbl_aplicacio_client (

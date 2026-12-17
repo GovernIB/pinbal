@@ -10,7 +10,7 @@ import javax.persistence.EntityListeners;
 import javax.persistence.Table;
 
 @Entity
-@Table(	name = "PBL_LIMIT_CONSULTA_REOBRIMENT")
+@Table(	name = "PBL_LIMIT_CONSULTA_RECOBRIMENT")
 @EntityListeners(AuditingEntityListener.class)
 public class LimitConsultaRecobriment extends AbstractPersistable<Long> {
 	@Column(name = "usuari_codi", unique = true)

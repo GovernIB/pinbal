@@ -57,7 +57,7 @@ public class LimitConsultaRecobrimentController extends BaseController {
 		model.addAttribute("placeholderLimitMinutLaboral", propertyService.get("es.caib.pinbal.limit.minut.laboral", "4"));
 		model.addAttribute("placeholderLimitMinutNoLaboral", propertyService.get("es.caib.pinbal.limit.minut.no.laboral", "8"));
 		model.addAttribute("placeholderLimitDiaLaboral", propertyService.get("es.caib.pinbal.limit.dia.laboral", "8000"));
-		model.addAttribute("placeholderLimitDiaNoLaboral", propertyService.get("es.caib.pinbal.limit.dia.no.laboral", "1000"));
+		model.addAttribute("placeholderLimitDiaNoLaboral", propertyService.get("es.caib.pinbal.limit.dia.no.laboral", "10000"));
 	}
 
 	@GetMapping("/new")

@@ -9,18 +9,18 @@
 -- Propietats de tipus FILE: no es poden editar des de l'aplicació. El valor efectiu és el del
 -- fitxer de propietats (pinbal.properties); si no hi és, s'aplica el valor per defecte del codi.
 INSERT INTO pbl_config_group (code, parent_code, position, description_key)
-	VALUES ('GENERAL_LIMIT_CONSULTA_REOBRIMENT', 'GENERAL', 6, 'propietat.grup.limit');
+	VALUES ('GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 'GENERAL', 6, 'propietat.grup.limit');
 
 INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
-	VALUES ('es.caib.pinbal.horari.laboral', '* * 7-16 * * MON-FRI', 'propietat.horari.laboral', 'GENERAL_LIMIT_CONSULTA_REOBRIMENT', 1, 'FILE', 'CRON');
+	VALUES ('es.caib.pinbal.horari.laboral', '* * 7-15 * * MON-FRI', 'propietat.horari.laboral', 'GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 1, 'FILE', 'CRON');
 INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
-	VALUES ('es.caib.pinbal.limit.minut.laboral', '4', 'propietat.limit.minut.laboral', 'GENERAL_LIMIT_CONSULTA_REOBRIMENT', 2, 'FILE', 'INT');
+	VALUES ('es.caib.pinbal.limit.minut.laboral', '4', 'propietat.limit.minut.laboral', 'GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 2, 'FILE', 'INT');
 INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
-	VALUES ('es.caib.pinbal.limit.minut.no.laboral', '8', 'propietat.limit.minut.no.laboral', 'GENERAL_LIMIT_CONSULTA_REOBRIMENT', 3, 'FILE', 'INT');
+	VALUES ('es.caib.pinbal.limit.minut.no.laboral', '8', 'propietat.limit.minut.no.laboral', 'GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 3, 'FILE', 'INT');
 INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
-	VALUES ('es.caib.pinbal.limit.dia.laboral', '8000', 'propietat.limit.dia.laboral', 'GENERAL_LIMIT_CONSULTA_REOBRIMENT', 4, 'FILE', 'INT');
+	VALUES ('es.caib.pinbal.limit.dia.laboral', '8000', 'propietat.limit.dia.laboral', 'GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 4, 'FILE', 'INT');
 INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
-	VALUES ('es.caib.pinbal.limit.dia.no.laboral', '10000', 'propietat.limit.dia.no.laboral', 'GENERAL_LIMIT_CONSULTA_REOBRIMENT', 5, 'FILE', 'INT');
+	VALUES ('es.caib.pinbal.limit.dia.no.laboral', '10000', 'propietat.limit.dia.no.laboral', 'GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 5, 'FILE', 'INT');
 
 -- #367 Optimitzar el fitxer de log: activar/desactivar logs de plugins i serveis des de l'aplicació
 INSERT INTO pbl_config_group (parent_code, code, description_key, position)
