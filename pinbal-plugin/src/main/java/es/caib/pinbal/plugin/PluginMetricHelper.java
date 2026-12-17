@@ -26,7 +26,7 @@ public class PluginMetricHelper {
     private static final Map<IntegracioApp, Metrics> METRICS = new HashMap<>();
 
 
-    private static List<IntegracioApp> plugins = new ArrayList<>();
+    public static List<IntegracioApp> plugins = new ArrayList<>();
     static {
         plugins.add(IntegracioApp.USR);
 //        plugins.add(IntegracioApp.SIG);

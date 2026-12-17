@@ -19,13 +19,13 @@ import es.caib.comanda.model.server.monitoring.SubsistemaInfo;
 import es.caib.comanda.model.server.monitoring.SubsistemaSalut;
 import es.caib.comanda.ms.log.helper.LogFileStream;
 import es.caib.comanda.ms.log.helper.LogHelper;
+import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.comanda.ms.salut.helper.MonitorHelper;
 import es.caib.pinbal.logic.helper.ConfigHelper;
 import es.caib.pinbal.logic.helper.IntegracioHelper;
 import es.caib.pinbal.logic.helper.SubsistemaMetricHelper;
 import es.caib.pinbal.logic.helper.SubsistemaMetricHelper.SubsistemesEnum;
 import es.caib.pinbal.logic.helper.SubsistemaMetricHelper.SubsistemesInfo;
-import es.caib.pinbal.logic.intf.dto.IntegracioDto;
 import es.caib.pinbal.logic.intf.service.SalutService;
 import es.caib.pinbal.persist.entity.Avis;
 import es.caib.pinbal.persist.entity.Servei;
@@ -74,7 +74,13 @@ public class SalutServiceImpl implements SalutService {
     public List<IntegracioInfo> getIntegracions() {
         Map<String, IntegracioInfo> integracions = new LinkedHashMap<>();
 
-        for (IntegracioDto integracio: integracioHelper.findAll()) {
+//        for (IntegracioDto integracio: integracioHelper.findAll()) {
+//            integracions.put(
+//                    integracio.getCodi(),
+//                    new IntegracioInfo(integracio.getCodi(), integracio.getNom()));
+//        }
+
+        for (IntegracioApp integracio: PluginMetricHelper.plugins) {
             integracions.put(
                     integracio.getCodi(),
                     new IntegracioInfo(integracio.getCodi(), integracio.getNom()));
