@@ -58,6 +58,17 @@ databaseChangeLog:
                         - column: { name: source_property, value: 'DATABASE' }
                         - column: { name: type_code, value: 'BOOL' }
 
+              - insert:
+                    tableName: pbl_config
+                    columns:
+                        - column: { name: key, value: 'es.caib.pinbal.log.plugin.ORGANS' }
+                        - column: { name: value, value: 'false' }
+                        - column: { name: description_key, value: 'propietat.log.plugin.ORGANS' }
+                        - column: { name: group_code, value: 'LOGS_PLUGIN' }
+                        - column: { name: position, valueNumeric: 4 }
+                        - column: { name: source_property, value: 'DATABASE' }
+                        - column: { name: type_code, value: 'BOOL' }
+
     # 3. Grupo LOGS_SERVEI
               - insert:
                     tableName: pbl_config_group
