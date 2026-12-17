@@ -156,13 +156,13 @@ public class RecobrimentService extends AbstractService<es.caib.pinbal.logic.int
 
 	@Override
 	@RolesAllowed("PBL_WS")
-	public PeticioRespostaSincrona peticionSincrona(PeticioSincrona peticio) {
+	public PeticioRespostaSincrona peticionSincrona(PeticioSincrona peticio) throws RecobrimentLimitSuperatException {
 		return getDelegateService().peticionSincrona(peticio);
 	}
 
 	@Override
 	@RolesAllowed("PBL_WS")
-	public PeticioConfirmacioAsincrona peticionAsincrona(PeticioAsincrona peticio) {
+	public PeticioConfirmacioAsincrona peticionAsincrona(PeticioAsincrona peticio) throws RecobrimentLimitSuperatException {
 		return getDelegateService().peticionAsincrona(peticio);
 	}
 

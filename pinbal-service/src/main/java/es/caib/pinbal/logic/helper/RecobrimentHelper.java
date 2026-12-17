@@ -15,6 +15,7 @@ import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.JustificantGeneracioException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentServeiNotFoundException;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiNotAllowedException;
 import es.caib.pinbal.persist.entity.Consulta;
 import es.caib.pinbal.persist.entity.HistoricConsulta;
@@ -43,7 +44,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.MessageSource;
 import org.springframework.context.MessageSourceAware;
-import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -83,6 +83,7 @@ import java.util.Map;
 public class RecobrimentHelper implements ApplicationContextAware, MessageSourceAware {
 
 	public static final String ERROR_CODE_SCSP_VALIDATION = "0226";
+	public static final String ERROR_CODE_LIMIT_SUPERAT = RecobrimentLimitSuperatException.ERROR_CODE;
 
 	private final ConsultaRepository consultaRepository;
 	private final HistoricConsultaRepository historicConsultaRepository;
@@ -158,10 +159,10 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 		Map<String, Integer> count = consultaService.countConsultaRecobrimentFromUser(user);
 
 		if ( limitMinut <= count.get("minut") ) {
-			throw getErrorValidacio(String.valueOf(HttpStatus.BAD_REQUEST.value()), "S'ha superat el nombre máxim d'enviaments per minut ("+limitMinut+")");
+			throw getErrorValidacio(ERROR_CODE_LIMIT_SUPERAT, "S'ha superat el nombre màxim d'enviaments per minut (" + limitMinut + ")");
 		}
 		if ( limitDia <= count.get("dia") ) {
-			throw getErrorValidacio(String.valueOf(HttpStatus.BAD_REQUEST.value()), "S'ha superat el nombre máxim d'enviaments per dia ("+limitDia+")");
+			throw getErrorValidacio(ERROR_CODE_LIMIT_SUPERAT, "S'ha superat el nombre màxim d'enviaments per dia (" + limitDia + ")");
 		}
 	}
 

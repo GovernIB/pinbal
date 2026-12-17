@@ -27,6 +27,7 @@ import es.caib.pinbal.logic.intf.service.exception.AccessDenegatException;
 import es.caib.pinbal.logic.intf.service.exception.ConsultaNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentNotFoundException;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.ResourceNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiCampNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiNotFoundException;
@@ -425,6 +426,14 @@ public class RecobrimentRestV2Controller extends PinbalHalRestController impleme
 			}
 			PeticioRespostaSincrona respuesta = recobrimentService.peticionSincrona(peticio);
 			return new ResponseEntity<>(respuesta, HttpStatus.OK);
+		} catch (RecobrimentLimitSuperatException ex) {
+			log.warn("Límit de consultes superat en la petició síncrona al servei " + serveiCodi + ": " + ex.getMessage());
+			PeticioRespostaSincrona respuesta = PeticioRespostaSincrona.builder()
+					.error(true)
+					.estat(EstatEnum.ERROR)
+					.missatge(ex.getMessage())
+					.build();
+			return new ResponseEntity<>(respuesta, HttpStatus.TOO_MANY_REQUESTS);
 		} catch (Exception ex) {
 			if (isEjbAccessDenegat(ex)) {
 				throw new AccessDenegatException(Arrays.asList("PBL_WS"));
@@ -456,6 +465,14 @@ public class RecobrimentRestV2Controller extends PinbalHalRestController impleme
 			}
 			PeticioConfirmacioAsincrona respuesta = recobrimentService.peticionAsincrona(peticio);
 			return new ResponseEntity<>(respuesta, HttpStatus.OK);
+		} catch (RecobrimentLimitSuperatException ex) {
+			log.warn("Límit de consultes superat en la petició asíncrona al servei " + serveiCodi + ": " + ex.getMessage());
+			PeticioConfirmacioAsincrona respuesta = PeticioConfirmacioAsincrona.builder()
+					.error(true)
+					.estat(EstatEnum.ERROR)
+					.missatge(ex.getMessage())
+					.build();
+			return new ResponseEntity<>(respuesta, HttpStatus.TOO_MANY_REQUESTS);
 		} catch (Exception ex) {
 			if (isEjbAccessDenegat(ex)) {
 				throw new AccessDenegatException(Arrays.asList("PBL_WS"));

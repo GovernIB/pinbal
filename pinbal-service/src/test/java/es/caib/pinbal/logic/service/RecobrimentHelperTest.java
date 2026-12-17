@@ -593,8 +593,9 @@ public class RecobrimentHelperTest {
 
         ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionSincrona(peticio, true));
 
-        assertEquals("400", ex.getScspCode());
-        assertTrue(ex.getMessage().contains("S'ha superat el nombre máxim d'enviaments"));
+        assertEquals(RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT, ex.getScspCode());
+        assertEquals("0429", ex.getScspCode());
+        assertTrue(ex.getMessage().contains("S'ha superat el nombre màxim d'enviaments per minut"));
     }
 
 
@@ -651,8 +652,8 @@ public class RecobrimentHelperTest {
 
 		ScspException ex = assertThrows(ScspException.class, () -> recobrimentHelper.peticionAsincrona(peticio, true));
 
-		assertEquals("400", ex.getScspCode());
-		assertTrue(ex.getMessage().contains("S'ha superat el nombre máxim d'enviaments"));
+		assertEquals(RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT, ex.getScspCode());
+		assertTrue(ex.getMessage().contains("S'ha superat el nombre màxim d'enviaments"));
 	}
 
 

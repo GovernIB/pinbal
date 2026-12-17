@@ -24,6 +24,7 @@ import es.caib.pinbal.logic.intf.service.exception.ConsultaNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ConsultaScspGeneracioException;
 import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentNotFoundException;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiCampNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiNotFoundException;
@@ -1262,7 +1263,7 @@ public class RecobrimentServiceImplTest {
     }
 
     @Test
-    public void testPeticionSincrona_ExceptionThrown() throws ConsultaScspGeneracioException {
+    public void testPeticionSincrona_ExceptionThrown() throws Exception {
         // Mocking
         PeticioSincrona mockPeticio = PeticioSincrona.builder().build();
         when(recobrimentV2Helper.toPeticion(any(PeticioSincrona.class))).thenThrow(new RuntimeException("Unexpected error"));
@@ -1274,6 +1275,58 @@ public class RecobrimentServiceImplTest {
         Assertions.assertNotNull(response);
         Assertions.assertTrue(response.isError());
         Assertions.assertEquals("Unexpected error", response.getMissatge());
+    }
+
+    @Test
+    public void testPeticionSincrona_LimitSuperat_LlancaRecobrimentLimitSuperatException() throws Exception {
+        when(recobrimentV2Helper.toPeticion(any(PeticioSincrona.class))).thenReturn(new Peticion());
+        when(recobrimentHelper.peticionSincrona(any(Peticion.class), anyBoolean()))
+                .thenThrow(new ScspException("S'ha superat el nombre màxim d'enviaments per minut (4)", RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT));
+
+        RecobrimentLimitSuperatException ex = assertThrows(RecobrimentLimitSuperatException.class,
+                () -> recobrimentServiceImpl.peticionSincrona(PeticioSincrona.builder().build()));
+
+        Assertions.assertEquals("S'ha superat el nombre màxim d'enviaments per minut (4)", ex.getMessage());
+    }
+
+    @Test
+    public void testPeticionSincrona_AltraScspException_RetornaRespostaAmbError() throws Exception {
+        when(recobrimentV2Helper.toPeticion(any(PeticioSincrona.class))).thenReturn(new Peticion());
+        when(recobrimentHelper.peticionSincrona(any(Peticion.class), anyBoolean()))
+                .thenThrow(new ScspException("Error SCSP", "0227"));
+
+        PeticioRespostaSincrona response = recobrimentServiceImpl.peticionSincrona(PeticioSincrona.builder().build());
+
+        Assertions.assertTrue(response.isError());
+        Assertions.assertEquals("Error SCSP", response.getMissatge());
+    }
+
+    @Test
+    public void testPeticionAsincrona_LimitSuperat_LlancaRecobrimentLimitSuperatException() throws Exception {
+        when(recobrimentV2Helper.toPeticion(any(PeticioAsincrona.class))).thenReturn(new Peticion());
+        when(recobrimentHelper.peticionAsincrona(any(Peticion.class), anyBoolean()))
+                .thenThrow(new ScspException("S'ha superat el nombre màxim d'enviaments per dia (8000)", RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT));
+
+        assertThrows(RecobrimentLimitSuperatException.class,
+                () -> recobrimentServiceImpl.peticionAsincrona(PeticioAsincrona.builder().build()));
+    }
+
+    @Test
+    public void testPeticionSincronaScsp_LimitSuperat_LlancaRecobrimentLimitSuperatException() throws Exception {
+        when(recobrimentHelper.peticionSincrona(any(), anyBoolean()))
+                .thenThrow(new ScspException("S'ha superat el nombre màxim d'enviaments per minut (4)", RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT));
+
+        assertThrows(RecobrimentLimitSuperatException.class,
+                () -> recobrimentServiceImpl.peticionSincrona(new es.caib.pinbal.client.recobriment.model.ScspPeticion()));
+    }
+
+    @Test
+    public void testPeticionAsincronaScsp_LimitSuperat_LlancaRecobrimentLimitSuperatException() throws Exception {
+        when(recobrimentHelper.peticionAsincrona(any(), anyBoolean()))
+                .thenThrow(new ScspException("S'ha superat el nombre màxim d'enviaments per dia (8000)", RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT));
+
+        assertThrows(RecobrimentLimitSuperatException.class,
+                () -> recobrimentServiceImpl.peticionAsincrona(new es.caib.pinbal.client.recobriment.model.ScspPeticion()));
     }
 
     @Test
@@ -1399,7 +1452,7 @@ public class RecobrimentServiceImplTest {
     }
 
     @Test
-    public void testPeticionAsincrona_ExceptionThrown() throws ConsultaScspGeneracioException {
+    public void testPeticionAsincrona_ExceptionThrown() throws Exception {
         // Mocking
         PeticioAsincrona mockPeticio = PeticioAsincrona.builder().dadesComunes(DadesComunes.builder().serveiCodi("Servei01").build()).build();
         when(recobrimentV2Helper.toPeticion(any(PeticioAsincrona.class))).thenThrow(new RuntimeException("Unexpected exception"));

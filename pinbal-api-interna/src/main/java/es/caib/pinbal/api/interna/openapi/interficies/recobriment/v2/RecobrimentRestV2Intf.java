@@ -265,6 +265,9 @@ public interface RecobrimentRestV2Intf {
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = PeticioRespostaSincrona.class))),
             @ApiResponse(responseCode = "404", description = "Mètode no trobat", content = @Content),
+            @ApiResponse(responseCode = "429", description = "S'ha superat el límit de consultes per minut o per dia de l'usuari (codi d'error 0429)",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = PeticioRespostaSincrona.class))),
             @ApiResponse(responseCode = "500", description = "Error intern del servidor", content = @Content)
     })
     ResponseEntity<PeticioRespostaSincrona> peticioSincrona(
@@ -284,6 +287,9 @@ public interface RecobrimentRestV2Intf {
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = PeticioConfirmacioAsincrona.class))),
             @ApiResponse(responseCode = "404", description = "Mètode no trobat", content = @Content),
+            @ApiResponse(responseCode = "429", description = "S'ha superat el límit de consultes per minut o per dia de l'usuari (codi d'error 0429)",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = PeticioConfirmacioAsincrona.class))),
             @ApiResponse(responseCode = "500", description = "Error intern del servidor", content = @Content)
     })
     ResponseEntity<PeticioConfirmacioAsincrona> peticioAsincrona(

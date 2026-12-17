@@ -6,6 +6,7 @@ import es.caib.pinbal.client.recobriment.model.ScspPeticion;
 import es.caib.pinbal.client.recobriment.model.ScspRespuesta;
 import es.caib.pinbal.logic.intf.service.RecobrimentService;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspException;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,6 +76,29 @@ public class RecobrimentRestControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void testPeticionSincrona_LimitSuperat_RetornaTooManyRequests() throws Exception {
+        when(recobrimentService.peticionSincrona(any(ScspPeticion.class)))
+                .thenThrow(new RecobrimentLimitSuperatException("S'ha superat el nombre màxim d'enviaments per minut (4)"));
+
+        mockMvc.perform(post("/recobriment/peticionSincrona")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message").value("S'ha superat el nombre màxim d'enviaments per minut (4)"));
+    }
+
+    @Test
+    public void testPeticionAsincrona_LimitSuperat_RetornaTooManyRequests() throws Exception {
+        when(recobrimentService.peticionAsincrona(any(ScspPeticion.class)))
+                .thenThrow(new RecobrimentLimitSuperatException("S'ha superat el nombre màxim d'enviaments per dia (8000)"));
+
+        mockMvc.perform(post("/recobriment/peticionAsincrona")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isTooManyRequests());
     }
 
     @Test

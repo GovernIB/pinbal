@@ -23,12 +23,12 @@ public interface RecobrimentApi {
     ResponseEntity<String> test();
 
     @Operation(summary = "Petició síncrona SCSP", description = "Envia una petició SCSP síncrona i retorna la resposta.", operationId = "peticionSincronaIntern")
-    @ApiResponses({@ApiResponse(responseCode = "200", description = "Resposta SCSP obtinguda"), @ApiResponse(responseCode = "400", description = "Error de validació", content = @Content), @ApiResponse(responseCode = "500", description = "Error intern", content = @Content)})
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Resposta SCSP obtinguda"), @ApiResponse(responseCode = "400", description = "Error de validació", content = @Content), @ApiResponse(responseCode = "429", description = "S'ha superat el límit de consultes per minut o per dia de l'usuari (codi d'error 0429)", content = @Content), @ApiResponse(responseCode = "500", description = "Error intern", content = @Content)})
     ResponseEntity<ScspRespuesta> peticionSincrona(@Parameter(hidden = true) HttpServletRequest request,
                                                    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content) ScspPeticion peticion) throws Exception;
 
     @Operation(summary = "Petició asíncrona SCSP", description = "Envia una petició SCSP asíncrona i retorna la confirmació.", operationId = "peticionAsincronaIntern")
-    @ApiResponses({@ApiResponse(responseCode = "200", description = "Confirmació obtinguda"), @ApiResponse(responseCode = "400", description = "Error de validació", content = @Content), @ApiResponse(responseCode = "500", description = "Error intern", content = @Content)})
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Confirmació obtinguda"), @ApiResponse(responseCode = "400", description = "Error de validació", content = @Content), @ApiResponse(responseCode = "429", description = "S'ha superat el límit de consultes per minut o per dia de l'usuari (codi d'error 0429)", content = @Content), @ApiResponse(responseCode = "500", description = "Error intern", content = @Content)})
     ResponseEntity<ScspConfirmacionPeticion> peticionAsincrona(@Parameter(hidden = true) HttpServletRequest request,
                                                                @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content) ScspPeticion peticion) throws Exception;
 

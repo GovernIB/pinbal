@@ -6,6 +6,7 @@ import es.caib.pinbal.client.recobriment.model.ScspJustificante;
 import es.caib.pinbal.client.recobriment.model.ScspPeticion;
 import es.caib.pinbal.client.recobriment.model.ScspRespuesta;
 import es.caib.pinbal.logic.intf.service.RecobrimentService;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspException;
 import es.caib.pinbal.logic.intf.ws.model.WsAtributos;
 import es.caib.pinbal.logic.intf.ws.model.WsConfirmacionPeticion;
@@ -130,6 +131,19 @@ class RecobrimentBeanTest {
 				() -> recobrimentBean.peticionSincrona(peticion("PET-1", "SERVEI")));
 
 		assertEquals("9999", resultat.getScspCode());
+	}
+
+	@Test
+	void peticionSincronaLimitSuperatRetornaCodiLimit() throws Exception {
+		ScspException causa = new ScspException("S'ha superat el nombre màxim d'enviaments per minut (4)", "0429");
+		when(recobrimentService.peticionSincrona(any(ScspPeticion.class)))
+				.thenThrow(new RecobrimentLimitSuperatException(causa.getMessage(), causa));
+
+		ScspException resultat = assertThrows(ScspException.class,
+				() -> recobrimentBean.peticionSincrona(peticion("PET-1", "SERVEI")));
+
+		assertEquals(RecobrimentLimitSuperatException.ERROR_CODE, resultat.getScspCode());
+		assertEquals("S'ha superat el nombre màxim d'enviaments per minut (4)", resultat.getMessage());
 	}
 
 	@Test

@@ -9,6 +9,7 @@ import es.caib.pinbal.client.recobriment.model.ScspJustificante;
 import es.caib.pinbal.client.recobriment.model.ScspPeticion;
 import es.caib.pinbal.client.recobriment.model.ScspRespuesta;
 import es.caib.pinbal.logic.intf.service.RecobrimentService;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspValidationException;
 import lombok.RequiredArgsConstructor;
@@ -141,7 +142,11 @@ public class RecobrimentRestController implements RecobrimentApi {
 			HttpServletRequest request,
 			HttpServletResponse response,
 			Exception ex) {
-		if (ex instanceof RecobrimentScspValidationException) {
+		if (ex instanceof RecobrimentLimitSuperatException) {
+			return new ResponseEntity<ErrorResponse>(
+					new ErrorResponse(ex.getMessage()),
+					HttpStatus.TOO_MANY_REQUESTS);
+		} else if (ex instanceof RecobrimentScspValidationException) {
 			return new ResponseEntity<ErrorResponse>(
 					new ErrorResponse(ex.getMessage()),
 					HttpStatus.BAD_REQUEST);

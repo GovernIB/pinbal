@@ -56,6 +56,7 @@ import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.JustificantGeneracioException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspException;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspValidationException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiCampNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiNotFoundException;
@@ -196,7 +197,11 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
                             toPeticion(peticion, false),
                             recobrimentHelper.isJustificantGestionatPerAplicacioUsuariActual()));
         } catch (ScspException ex) {
-            if (RecobrimentHelper.ERROR_CODE_SCSP_VALIDATION.equals(ex.getScspCode())) {
+            if (RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT.equals(ex.getScspCode())) {
+                throw new RecobrimentLimitSuperatException(
+                        ex.getMessage(),
+                        ex);
+            } else if (RecobrimentHelper.ERROR_CODE_SCSP_VALIDATION.equals(ex.getScspCode())) {
                 throw new RecobrimentScspValidationException(
                         ex.getMessage(),
                         ex);
@@ -233,6 +238,11 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
                             toPeticion(peticion, true),
                             recobrimentHelper.isJustificantGestionatPerAplicacioUsuariActual()));
         } catch (ScspException ex) {
+            if (RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT.equals(ex.getScspCode())) {
+                throw new RecobrimentLimitSuperatException(
+                        ex.getMessage(),
+                        ex);
+            }
             throw new RecobrimentScspException(
                     ex.getMessage(),
                     ex);
@@ -324,6 +334,11 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
                     ex.getMessage(),
                     ex);
         }
+    }
+
+    private static boolean isLimitSuperat(Exception ex) {
+        return ex instanceof ScspException
+                && RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT.equals(((ScspException) ex).getScspCode());
     }
 
     /**
@@ -996,7 +1011,7 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
 
     @Override
 //    @Transactional
-    public PeticioRespostaSincrona peticionSincrona(PeticioSincrona peticio) {
+    public PeticioRespostaSincrona peticionSincrona(PeticioSincrona peticio) throws RecobrimentLimitSuperatException {
         PeticioRespostaSincrona resposta = null;
         try {
             Peticion peticion = recobrimentV2Helper.toPeticion(peticio);
@@ -1005,6 +1020,9 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
                     recobrimentHelper.isJustificantGestionatPerAplicacioUsuariActual());
             resposta = recobrimentV2Helper.toRespostaSincrona(scspRespuesta);
         } catch (Exception e) {
+            if (isLimitSuperat(e)) {
+                throw new RecobrimentLimitSuperatException(e.getMessage(), e);
+            }
             log.error("Error al realitzar petició sincrona al servei= " +
                     (peticio != null && peticio.getDadesComunes() != null ? peticio.getDadesComunes().getServeiCodi() : ""), e);
             resposta = PeticioRespostaSincrona.builder()
@@ -1018,7 +1036,7 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
 
     @Override
 //    @Transactional
-    public PeticioConfirmacioAsincrona peticionAsincrona(PeticioAsincrona peticio) {
+    public PeticioConfirmacioAsincrona peticionAsincrona(PeticioAsincrona peticio) throws RecobrimentLimitSuperatException {
         PeticioConfirmacioAsincrona resposta = null;
         try {
             Peticion peticion = recobrimentV2Helper.toPeticion(peticio);
@@ -1027,6 +1045,9 @@ public class RecobrimentServiceImpl implements RecobrimentService, ApplicationCo
                     recobrimentHelper.isJustificantGestionatPerAplicacioUsuariActual());
             resposta = recobrimentV2Helper.toConfirmacio(respuesta);
         } catch (Exception e) {
+            if (isLimitSuperat(e)) {
+                throw new RecobrimentLimitSuperatException(e.getMessage(), e);
+            }
             log.error("Error al realitzar la petició asincrona al servei= " +
                     (peticio != null && peticio.getDadesComunes() != null ? peticio.getDadesComunes().getServeiCodi() : ""), e);
             resposta = PeticioConfirmacioAsincrona.builder()

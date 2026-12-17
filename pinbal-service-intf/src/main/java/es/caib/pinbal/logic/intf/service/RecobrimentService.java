@@ -23,6 +23,7 @@ import es.caib.pinbal.client.serveis.ServeiBasic;
 import es.caib.pinbal.logic.intf.service.exception.ConsultaNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.ProcedimentNotFoundException;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.RecobrimentScspException;
 import es.caib.pinbal.logic.intf.service.exception.ServeiNotFoundException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -243,11 +244,11 @@ public interface RecobrimentService {
 	 * @param peticio
 	 *            petició a enviar.
 	 * @return la resposta a la petició.
-	 * @throws RecobrimentScspException
-	 *            Si hi s'han produit excepcions al fer la petició.
+	 * @throws RecobrimentLimitSuperatException
+	 *            Si l'usuari ha superat el límit de consultes per minut o per dia.
 	 */
 	@PreAuthorize("hasRole('PBL_WS')")
-	public PeticioRespostaSincrona peticionSincrona(PeticioSincrona peticio);
+	public PeticioRespostaSincrona peticionSincrona(PeticioSincrona peticio) throws RecobrimentLimitSuperatException;
 
 	/**
 	 * Realitza una petició asíncrona al recobriment SCSP.
@@ -255,11 +256,11 @@ public interface RecobrimentService {
 	 * @param peticio
 	 *            petició a enviar.
 	 * @return la resposta a la petició.
-	 * @throws RecobrimentScspException
-	 *            Si hi s'han produit excepcions al fer la petició.
+	 * @throws RecobrimentLimitSuperatException
+	 *            Si l'usuari ha superat el límit de consultes per minut o per dia.
 	 */
 	@PreAuthorize("hasRole('PBL_WS')")
-	public PeticioConfirmacioAsincrona peticionAsincrona(PeticioAsincrona peticio);
+	public PeticioConfirmacioAsincrona peticionAsincrona(PeticioAsincrona peticio) throws RecobrimentLimitSuperatException;
 
 	/**
 	 * Obté la resposta d'una petició SCSP enviada.

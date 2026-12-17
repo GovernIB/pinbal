@@ -18,6 +18,7 @@ import es.caib.pinbal.client.recobriment.v2.ValorEnum;
 import es.caib.pinbal.client.serveis.ServeiBasic;
 import es.caib.pinbal.logic.intf.dto.apiresponse.ServiceExecutionException;
 import es.caib.pinbal.logic.intf.service.RecobrimentService;
+import es.caib.pinbal.logic.intf.service.exception.RecobrimentLimitSuperatException;
 import es.caib.pinbal.logic.intf.service.exception.AccessDenegatException;
 import es.caib.pinbal.logic.intf.service.exception.ConsultaNotFoundException;
 import es.caib.pinbal.logic.intf.service.exception.EntitatNotFoundException;
@@ -655,6 +656,37 @@ public class RecobrimentRestV2ControllerTest {
                         .content(new ObjectMapper().writeValueAsString(peticio)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.error").value(false));
+    }
+
+    @Test
+    public void testPeticioSincrona_LimitSuperat_RetornaTooManyRequests() throws Exception {
+        PeticioSincrona peticio = PeticioSincrona.builder().build();
+        when(recobrimentService.validatePeticio(anyString(), eq(peticio))).thenReturn(new java.util.HashMap<>());
+        when(recobrimentService.peticionSincrona(peticio))
+                .thenThrow(new RecobrimentLimitSuperatException("S'ha superat el nombre màxim d'enviaments per minut (4)"));
+
+        mockMvc.perform(post("/recobriment/v2/serveis/SERVEI001/peticioSincrona")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new ObjectMapper().writeValueAsString(peticio)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value(true))
+                .andExpect(jsonPath("$.estat").value("ERROR"))
+                .andExpect(jsonPath("$.missatge").value("S'ha superat el nombre màxim d'enviaments per minut (4)"));
+    }
+
+    @Test
+    public void testPeticioAsincrona_LimitSuperat_RetornaTooManyRequests() throws Exception {
+        PeticioAsincrona peticio = PeticioAsincrona.builder().build();
+        when(recobrimentService.validatePeticio(anyString(), eq(peticio))).thenReturn(new java.util.HashMap<>());
+        when(recobrimentService.peticionAsincrona(peticio))
+                .thenThrow(new RecobrimentLimitSuperatException("S'ha superat el nombre màxim d'enviaments per dia (8000)"));
+
+        mockMvc.perform(post("/recobriment/v2/serveis/SERVEI001/peticioAsincrona")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new ObjectMapper().writeValueAsString(peticio)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value(true))
+                .andExpect(jsonPath("$.missatge").value("S'ha superat el nombre màxim d'enviaments per dia (8000)"));
     }
 
     @Test
