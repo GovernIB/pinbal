@@ -86,12 +86,12 @@ public class SalutServiceImpl implements SalutService {
                     new IntegracioInfo(integracio.getCodi(), integracio.getNom()));
         }
 
-        List<Servei> serveisActius = serveiRepository.findActius();
-        for (Servei servei: serveisActius) {
-            integracions.put(
-                    servei.getCodi(),
-                    new IntegracioInfo(servei.getCodi(), servei.getCodi() + " - " + servei.getDescripcio()));
-        }
+//        List<Servei> serveisActius = serveiRepository.findActius();
+//        for (Servei servei: serveisActius) {
+//            integracions.put(
+//                    servei.getCodi(),
+//                    new IntegracioInfo(servei.getCodi(), servei.getCodi() + " - " + servei.getDescripcio()));
+//        }
 		integracions.putAll(SubsistemaMetricHelper.getIntegracions());
         return new ArrayList<>(integracions.values());
     }

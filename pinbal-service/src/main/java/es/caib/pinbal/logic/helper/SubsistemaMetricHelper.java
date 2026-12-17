@@ -333,7 +333,7 @@ public class SubsistemaMetricHelper {
 	public static Map<String, IntegracioInfo> getIntegracions() {
 		Map<String, IntegracioInfo> integracions = new LinkedHashMap<>();
 
-		integracions.put("SCSP", new IntegracioInfo("SCSP", "Serveis SCSP"));
+//		integracions.put("SCSP", new IntegracioInfo("SCSP", "Serveis SCSP"));
 		integracions.put("CLI", new IntegracioInfo("CLI", "Aplicacions client"));
 		return integracions;
 	}
@@ -395,7 +395,14 @@ public class SubsistemaMetricHelper {
 				.peticionsPerEntorn(peticionsMap)
 				.tempsMigUltimPeriode(tempsMigUltimPeriode);
 
-			integracioSalut = new IntegracioSalut().codi(codi).peticions(peticions);
+			EstatSalutEnum estat = EstatHelper.calculaEstat(
+				(peticions.getTotalError() * 100.0) / peticions.getTotalOk()
+			);
+
+			integracioSalut = new IntegracioSalut()
+				.codi(codi)
+				.estat(estat)
+				.peticions(peticions);
 		}
 
         resetLocalTimers(false);
