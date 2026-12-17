@@ -129,7 +129,7 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 		try {
 			CronExpression expression = CronExpression.parse(cron);
 			LocalDateTime now = LocalDateTime.now();
-			LocalDateTime nextExecution = expression.next(now.minusSeconds(1));
+			LocalDateTime nextExecution = expression.next(now.minusNanos(1));
 
 			if (nextExecution == null) {
 				return false;
@@ -147,7 +147,7 @@ public class RecobrimentHelper implements ApplicationContextAware, MessageSource
 		try {
 			CronExpression expression = CronExpression.parse(cron);
 			LocalDate today = LocalDate.now();
-			LocalDateTime startOfDay = today.atStartOfDay();
+			LocalDateTime startOfDay = today.atStartOfDay().minusNanos(1);
 
 			// Calcular la próxima ejecución desde el inicio del día
 			LocalDateTime nextExecution = expression.next(startOfDay);

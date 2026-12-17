@@ -4,6 +4,7 @@ import es.caib.pinbal.logic.helper.ConfigHelper;
 import es.caib.pinbal.logic.helper.RecobrimentHelper;
 import es.caib.pinbal.logic.intf.dto.ConsultaDto;
 import es.caib.pinbal.logic.intf.dto.JustificantDto;
+import es.caib.pinbal.logic.intf.dto.LimitConsultaRecobrimentDto;
 import es.caib.pinbal.logic.intf.dto.RespostaAtributsDto;
 import es.caib.pinbal.logic.intf.service.ConsultaService;
 import es.caib.pinbal.logic.intf.service.HistoricConsultaService;
@@ -34,8 +35,13 @@ import es.scsp.common.exceptions.ScspException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.MockedStatic;
+import org.mockito.stubbing.Answer;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -44,6 +50,10 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -52,11 +62,13 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -596,6 +608,215 @@ public class RecobrimentHelperTest {
         assertEquals(RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT, ex.getScspCode());
         assertEquals("0429", ex.getScspCode());
         assertTrue(ex.getMessage().contains("S'ha superat el nombre màxim d'enviaments per minut"));
+    }
+
+
+    // TESTS límits de consultes (checkLimitConsultesRecobreiment)
+    // /////////////////////////////////////////////////////////
+
+    // Setmana del 14 (dilluns) al 20 (diumenge) de desembre de 2026
+    private static final LocalDate DILLUNS = LocalDate.of(2026, 12, 14);
+    private static final LocalDate DISSABTE = DILLUNS.plusDays(5);
+    private static final LocalDate DIUMENGE = DILLUNS.plusDays(6);
+
+    private static LimitConsultaRecobrimentDto limits(Integer minutLaboral, Integer minutNoLaboral, Integer diaLaboral, Integer diaNoLaboral) {
+        LimitConsultaRecobrimentDto limit = new LimitConsultaRecobrimentDto();
+        limit.setLimitMinutLaboral(minutLaboral);
+        limit.setLimitMinutNoLaboral(minutNoLaboral);
+        limit.setLimitDiaLaboral(diaLaboral);
+        limit.setLimitDiaNoLaboral(diaNoLaboral);
+        return limit;
+    }
+
+    /**
+     * Prepara el context de checkLimitConsultesRecobreiment: usuari autenticat, horari laboral
+     * (null = el valor per defecte del codi), límits de l'usuari i consultes ja fetes.
+     */
+    private void configuraLimits(String horariLaboral, LimitConsultaRecobrimentDto limitUsuari, int consultesMinut, int consultesDia) {
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn("USERNAME");
+        SecurityContext securityContext = mock(SecurityContext.class);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        SecurityContextHolder.setContext(securityContext);
+
+        when(configHelper.getConfig(any(), any())).thenAnswer(i ->
+                horariLaboral != null && "es.caib.pinbal.horari.laboral".equals(i.getArgument(0))
+                        ? horariLaboral
+                        : i.getArgument(1));
+        when(limitConsultaRecobrimentService.findByUsuariCodi("USERNAME")).thenReturn(limitUsuari);
+        Map<String, Integer> count = new HashMap<>();
+        count.put("minut", consultesMinut);
+        count.put("dia", consultesDia);
+        when(consultaService.countConsultaRecobrimentFromUser("USERNAME")).thenReturn(count);
+    }
+
+    /** Simula la resta de la petició síncrona per als casos en què no se supera cap límit. */
+    private void preparaPeticioOk() throws Exception {
+        when(consultaService.isOptimitzarTransaccionsNovaConsulta()).thenReturn(false);
+        ConsultaDto consultaDto = new ConsultaDto();
+        consultaDto.setEstat(ConsultaDto.EstatTipus.Tramitada.name());
+        consultaDto.setScspPeticionId("PETICIO_OK");
+        when(consultaService.novaConsultaRecobriment(eq("COD_CER"), any())).thenReturn(consultaDto);
+        ScspHelper scspHelperMock = mock(ScspHelper.class);
+        when(scspHelperMock.recuperarRespuestaScsp("PETICIO_OK")).thenReturn(new Respuesta());
+        ReflectionTestUtils.setField(recobrimentHelper, "scspHelper", scspHelperMock);
+    }
+
+    /** Executa una petició síncrona amb el rellotge fixat al moment indicat i retorna l'excepció, si n'hi ha. */
+    private ScspException peticioSincronaA(LocalDateTime moment) {
+        // Només s'intercepta now() sense arguments; la resta de mètodes estàtics són els reals
+        try (MockedStatic<LocalDateTime> localDateTime = mockStatic(LocalDateTime.class, nowRetorna(moment));
+             MockedStatic<LocalDate> localDate = mockStatic(LocalDate.class, nowRetorna(moment.toLocalDate()))) {
+            recobrimentHelper.peticionSincrona(peticio, true);
+            return null;
+        } catch (ScspException ex) {
+            return ex;
+        }
+    }
+
+    private static Answer<Object> nowRetorna(Object moment) {
+        return invocacio -> "now".equals(invocacio.getMethod().getName()) && invocacio.getArguments().length == 0
+                ? moment
+                : invocacio.callRealMethod();
+    }
+
+    private static void assertLimitSuperat(ScspException ex, String detall) {
+        assertNotNull(ex, "S'esperava que se superàs el límit " + detall);
+        assertEquals(RecobrimentHelper.ERROR_CODE_LIMIT_SUPERAT, ex.getScspCode());
+        assertTrue(ex.getMessage().contains(detall), "Missatge inesperat: " + ex.getMessage());
+    }
+
+    // Límit per minut: depèn de si el moment actual és dins l'horari laboral
+
+    @ParameterizedTest
+    @ValueSource(strings = {"07:00:00", "10:30:15", "15:59:59"})
+    public void whenDillunsDinsHorariLaboral_thenAplicaLimitMinutLaboral(String hora) {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 4, 0);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(LocalTime.parse(hora))), "per minut (4)");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"00:00:00", "06:59:59", "16:00:00", "22:15:30"})
+    public void whenDillunsForaHorariLaboral_thenAplicaLimitMinutNoLaboral(String hora) throws Exception {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 4, 0);
+        preparaPeticioOk();
+
+        assertNull(peticioSincronaA(DILLUNS.atTime(LocalTime.parse(hora))));
+    }
+
+    @Test
+    public void whenForaHorariLaboralISuperaLimitNoLaboral_thenLlançaExcepcio() {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 8, 0);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(16, 0)), "per minut (8)");
+    }
+
+    @Test
+    public void whenDissabteEnHoraLaboral_thenAplicaLimitMinutNoLaboral() throws Exception {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 4, 0);
+        preparaPeticioOk();
+
+        assertNull(peticioSincronaA(DISSABTE.atTime(10, 0)));
+    }
+
+    // Límit per dia: depèn de si el dia d'avui té alguna hora dins l'horari laboral
+
+    @ParameterizedTest
+    @EnumSource(value = DayOfWeek.class, names = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"})
+    public void whenDiaDeDillunsADivendres_thenAplicaLimitDiaLaboral(DayOfWeek diaSetmana) {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 0, 8000);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.plusDays(diaSetmana.ordinal()).atTime(10, 0)), "per dia (8000)");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"00:00:00", "06:59:59", "22:00:00", "23:59:59"})
+    public void whenDiaLaborableForaHorari_thenAplicaLimitDiaLaboral(String hora) {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 0, 8000);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(LocalTime.parse(hora))), "per dia (8000)");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DayOfWeek.class, names = {"SATURDAY", "SUNDAY"})
+    public void whenCapDeSetmanaSotaLimitNoLaboral_thenNoLlançaExcepcio(DayOfWeek diaSetmana) throws Exception {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 0, 9999);
+        preparaPeticioOk();
+
+        assertNull(peticioSincronaA(DILLUNS.plusDays(diaSetmana.ordinal()).atTime(10, 0)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DayOfWeek.class, names = {"SATURDAY", "SUNDAY"})
+    public void whenCapDeSetmanaSuperaLimitNoLaboral_thenLlançaExcepcio(DayOfWeek diaSetmana) {
+        configuraLimits(null, limits(4, 8, 8000, 10000), 0, 10000);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.plusDays(diaSetmana.ordinal()).atTime(10, 0)), "per dia (10000)");
+    }
+
+    @Test
+    public void whenHorariLaboralInclouDissabte_thenDissabteEsLaborableIDiumengeNo() throws Exception {
+        String horari = "* * 8-14 * * MON-SAT";
+        configuraLimits(horari, limits(4, 8, 8000, 10000), 0, 8000);
+        assertLimitSuperat(peticioSincronaA(DISSABTE.atTime(10, 0)), "per dia (8000)");
+
+        preparaPeticioOk();
+        assertNull(peticioSincronaA(DIUMENGE.atTime(10, 0)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"* * 0 * * MON-FRI", "* * 23 * * MON-FRI"})
+    public void whenHorariLaboralNomesUnaHora_thenTotElDiaEsLaborable(String horari) {
+        // El dia és laborable encara que l'hora actual quedi fora de l'horari (inclosa la mitjanit)
+        configuraLimits(horari, limits(4, 8, 8000, 10000), 0, 8000);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(12, 0)), "per dia (8000)");
+    }
+
+    // Horari laboral invàlid: no és laboral ni l'hora ni el dia
+
+    @Test
+    public void whenHorariLaboralInvalid_thenAplicaLimitsNoLaborals() throws Exception {
+        configuraLimits("no-es-un-cron", limits(4, 8, 8000, 10000), 4, 8000);
+        preparaPeticioOk();
+
+        assertNull(peticioSincronaA(DILLUNS.atTime(10, 0)));
+    }
+
+    // Valors per defecte quan l'usuari no té límits configurats
+
+    @Test
+    public void whenUsuariSenseLimits_thenDiaLaborableAplicaLimitDiaPerDefecte8000() {
+        configuraLimits(null, null, 0, 8000);
+
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(10, 0)), "per dia (8000)");
+    }
+
+    @Test
+    public void whenUsuariSenseLimits_thenCapDeSetmanaAplicaLimitDiaPerDefecte10000() throws Exception {
+        configuraLimits(null, null, 0, 9999);
+        preparaPeticioOk();
+        assertNull(peticioSincronaA(DIUMENGE.atTime(10, 0)));
+    }
+
+    @Test
+    public void whenUsuariSenseLimits_thenAplicaLimitsMinutPerDefecte() {
+        configuraLimits(null, null, 4, 0);
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(10, 0)), "per minut (4)");
+    }
+
+    @Test
+    public void whenUsuariSenseLimits_thenForaHorariAplicaLimitMinutNoLaboralPerDefecte() {
+        configuraLimits(null, null, 8, 0);
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(20, 0)), "per minut (8)");
+    }
+
+    @Test
+    public void whenUsuariAmbLimitsParcials_thenCompletaAmbValorsPerDefecte() {
+        // Només té configurat el límit per minut laboral: la resta surten de la configuració
+        configuraLimits(null, limits(2, null, null, null), 0, 8000);
+        assertLimitSuperat(peticioSincronaA(DILLUNS.atTime(10, 0)), "per dia (8000)");
     }
 
 
