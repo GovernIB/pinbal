@@ -413,6 +413,7 @@ public class ConsultaServiceImplReportsTest {
         DadesUsuari admin1 = DadesUsuari.builder().codi("ADM1").nom("Admin Un").email("admin1@caib.es").build();
         DadesUsuari admin2 = DadesUsuari.builder().codi("ADM2").nom("Admin Dos").email("admin2@caib.es").build();
         when(pluginHelper.dadesUsuariFindAmbGrup("PBL_ADMIN")).thenReturn(Arrays.asList(admin1, admin2));
+        when(usuariRepository.findAllById(any())).thenReturn(List.of());
 
         consultaService.autoGenerarEmailReportEstat();
 
@@ -427,6 +428,7 @@ public class ConsultaServiceImplReportsTest {
         byte[] excel = "excel-content".getBytes();
         when(excelHelper.generarReportEstatExcel(anyList())).thenReturn(excel);
         when(pluginHelper.dadesUsuariFindAmbGrup("PBL_ADMIN")).thenThrow(new SistemaExternException("No hi ha connexió amb el sistema extern"));
+		when(usuariRepository.findAllById(any())).thenReturn(List.of());
 
         consultaService.autoGenerarEmailReportEstat();
 

@@ -172,6 +172,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -3006,8 +3008,20 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		List<String> emailsAdministradorsList = new ArrayList<String>();
 		try {
 			List<DadesUsuari> dadesUsuarisAdmin = pluginHelper.dadesUsuariFindAmbGrup("PBL_ADMIN");
+			List<Usuari> usuaris = usuariRepository.findAllById(dadesUsuarisAdmin.stream()
+				.map(DadesUsuari::getCodi)
+				.collect(Collectors.toSet()));
+
+			Map<String, Usuari> mapaUsuaris = usuaris.stream()
+				.collect(Collectors.toMap(Usuari::getCodi, Function.identity()));
+
 			for (DadesUsuari dadesUsuari : dadesUsuarisAdmin) {
-				emailsAdministradorsList.add(dadesUsuari.getEmail());
+				if (mapaUsuaris.containsKey(dadesUsuari.getCodi())) {
+					Usuari usuari = mapaUsuaris.get(dadesUsuari.getCodi());
+					emailsAdministradorsList.add(usuari.getEmailAlternatiu() != null ? usuari.getEmailAlternatiu() : usuari.getEmail());
+				} else {
+					emailsAdministradorsList.add(dadesUsuari.getEmail());
+				}
 			}
 		} catch (SistemaExternException ex) {
 			log.error("No s'han trobat usuaris amb el grup PBL_ADMIN al sistema extern");
