@@ -332,7 +332,7 @@ public class SubsistemaMetricHelper {
 	public static Map<String, IntegracioInfo> getIntegracions() {
 		Map<String, IntegracioInfo> integracions = new LinkedHashMap<>();
 
-//		integracions.put("SCSP", new IntegracioInfo("SCSP", "Serveis SCSP"));
+		integracions.put("SCSP", new IntegracioInfo("SCSP", "Serveis SCSP"));
 		integracions.put("CLI", new IntegracioInfo("CLI", "Aplicacions client"));
 		return integracions;
 	}

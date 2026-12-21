@@ -58,7 +58,7 @@ public class SalutServiceImplTest {
     }
 
     @Test
-    public void getIntegracions_retornaPluginsIAplicacionsClient() {
+    public void getIntegracions_retornaPluginsScspIAplicacionsClient() {
         Servei servei = new Servei();
         servei.setCodi("SV001");
         servei.setDescripcio("Servei 001");
@@ -66,17 +66,18 @@ public class SalutServiceImplTest {
 
         List<IntegracioInfo> result = salutService.getIntegracions();
 
-        // Plugins (codis de COMANDA) + aplicacions client. Els serveis SCSP no s'informen.
-        assertEquals(PluginMetricHelper.plugins.size() + 1, result.size(),
+        // Plugins (codis de COMANDA) + SCSP + aplicacions client. Els serveis SCSP individuals no s'informen.
+        assertEquals(PluginMetricHelper.plugins.size() + 2, result.size(),
                 () -> "Integracions retornades: " + result.stream().map(IntegracioInfo::getCodi).collect(Collectors.toList()));
         for (IntegracioApp plugin : PluginMetricHelper.plugins) {
             assertTrue(result.stream().anyMatch(i -> plugin.getCodi().equals(i.getCodi()) && plugin.getNom().equals(i.getNom())),
                     "Falta la integració del plugin " + plugin.getCodi());
         }
         assertTrue(result.stream().anyMatch(i -> "ARX".equals(i.getCodi())));
+        assertTrue(result.stream().anyMatch(i -> "SCSP".equals(i.getCodi()) && "Serveis SCSP".equals(i.getNom())),
+                "/salut/v1 envia l'estat de SCSP; /salut/v1/info l'ha de declarar");
         assertTrue(result.stream().anyMatch(i -> "CLI".equals(i.getCodi())));
         assertFalse(result.stream().anyMatch(i -> "SV001".equals(i.getCodi())));
-        assertFalse(result.stream().anyMatch(i -> "SCSP".equals(i.getCodi())));
         verifyNoInteractions(integracioHelper);
     }
 
