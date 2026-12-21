@@ -5,7 +5,9 @@ import es.caib.comanda.model.server.monitoring.IntegracioSalut;
 import es.caib.pinbal.plugin.CalculEstatSalut;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -253,6 +255,32 @@ public class SubsistemaMetricHelperTest {
 
         assertEquals(EstatSalutEnum.UP, integracio(integracions, "SCSP").getEstat());
         assertEquals(EstatSalutEnum.DEGRADED, integracio(integracions, "CLI").getEstat()); // 2 de 4
+    }
+
+    // Sense usuari autenticat (tasques programades): no s'ha de registrar cap aplicació client
+
+    @Test
+    public void senseAutenticacio_noLlancaExceptionINoRegistraClient() {
+        SecurityContextHolder.setContext(SecurityContextHolder.createEmptyContext());
+
+        // Abans: NullPointerException a getAuthentication().getName()
+        assertDoesNotThrow(() -> peticions("SV001", 1, 1));
+
+        java.util.List<IntegracioSalut> integracions = SubsistemaMetricHelper.getIntegracionsSalut();
+        assertEquals(1L, integracio(integracions, "SCSP").getPeticions().getPeticionsOkUltimPeriode());
+        assertTrue(integracions.stream().noneMatch(i -> "CLI".equals(i.getCodi())));
+    }
+
+    @Test
+    public void usuariAnonim_noRegistraClient() {
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(new AnonymousAuthenticationToken("clau", "anonymousUser",
+                AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+        SecurityContextHolder.setContext(context);
+
+        peticions("SV001", 1, 1);
+
+        assertTrue(SubsistemaMetricHelper.getIntegracionsSalut().stream().noneMatch(i -> "CLI".equals(i.getCodi())));
     }
 
     // Estat dels subsistemes (mateixa política)

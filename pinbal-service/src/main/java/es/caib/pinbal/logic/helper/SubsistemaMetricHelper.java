@@ -8,6 +8,8 @@ import es.caib.pinbal.plugin.CalculEstatSalut;
 import es.caib.pinbal.plugin.LastRequestsFifo;
 import lombok.Builder;
 import lombok.Getter;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.annotation.PostConstruct;
@@ -193,6 +195,18 @@ public class SubsistemaMetricHelper {
         }
     }
 
+    /**
+     * Usuari que fa la petició, per registrar-lo com a aplicació client (CLI). Retorna null si no hi ha
+     * usuari autenticat (per exemple, a les tasques programades), i llavors no es registra cap client.
+     */
+    private static String getUsuariAutenticat() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+        return authentication.getName();
+    }
+
     public static void addSuccessOperation(String subsistema, long duracio) {
         addSuccessOperation(subsistema, null, duracio);
     }
@@ -204,7 +218,7 @@ public class SubsistemaMetricHelper {
             darreresPeticionsServeis.add(true);
         }
 
-		String user = SecurityContextHolder.getContext().getAuthentication().getName();
+		String user = getUsuariAutenticat();
 		if (user != null && !user.trim().isEmpty()) {
 			getBackoffice(user).addSuccess(duracio);
 			darreresPeticionsBackoffice.add(true);
@@ -222,7 +236,7 @@ public class SubsistemaMetricHelper {
             darreresPeticionsServeis.add(false);
         }
 
-		String user = SecurityContextHolder.getContext().getAuthentication().getName();
+		String user = getUsuariAutenticat();
 		if (user != null && !user.trim().isEmpty()) {
 			getBackoffice(user).addError();
 			darreresPeticionsBackoffice.add(false);
