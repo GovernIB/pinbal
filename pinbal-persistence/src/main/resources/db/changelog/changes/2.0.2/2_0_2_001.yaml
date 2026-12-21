@@ -1,6 +1,6 @@
 databaseChangeLog:
     - changeSet:
-          id: create-table-pbl-limit-consulta-reobriment
+          id: 2.0.2-344
           author: Limit
           comment: Afegir límits de peticions de consultes per recobriment
           changes:
@@ -43,7 +43,7 @@ databaseChangeLog:
               - addPrimaryKey:
                     tableName: PBL_LIMIT_CONSULTA_RECOBRIMENT
                     columnNames: ID
-                    constraintName: PBL_LIMIT_REOBRIMENT_PK
+                    constraintName: PBL_LIMIT_RECOBRIMENT_PK
 
     - changeSet:
           id: insert-config-limit-consulta-reobriment
@@ -52,7 +52,7 @@ databaseChangeLog:
               - insert:
                     tableName: PBL_CONFIG_GROUP
                     columns:
-                        - column: { name: CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: CODE, value: GENERAL_LIMIT_CONSULTA_RECOBRIMENT }
                         - column: { name: PARENT_CODE, value: GENERAL }
                         - column: { name: POSITION, valueNumeric: 6 }
                         - column: { name: DESCRIPTION_KEY, value: propietat.grup.limit }
@@ -61,9 +61,9 @@ databaseChangeLog:
                     tableName: PBL_CONFIG
                     columns:
                         - column: { name: KEY, value: es.caib.pinbal.horari.laboral }
-                        - column: { name: VALUE, value: "* * 7-16 * * MON-FRI" }
+                        - column: { name: VALUE, value: "* * 7-15 * * MON-FRI" }
                         - column: { name: DESCRIPTION_KEY, value: propietat.horari.laboral }
-                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_RECOBRIMENT }
                         - column: { name: POSITION, valueNumeric: 1 }
                         - column: { name: SOURCE_PROPERTY, value: FILE }
                         - column: { name: TYPE_CODE, value: CRON }
@@ -74,7 +74,7 @@ databaseChangeLog:
                         - column: { name: KEY, value: es.caib.pinbal.limit.minut.laboral }
                         - column: { name: VALUE, value: "4" }
                         - column: { name: DESCRIPTION_KEY, value: propietat.limit.minut.laboral }
-                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_RECOBRIMENT }
                         - column: { name: POSITION, valueNumeric: 2 }
                         - column: { name: SOURCE_PROPERTY, value: FILE }
                         - column: { name: TYPE_CODE, value: INT }
@@ -85,7 +85,7 @@ databaseChangeLog:
                         - column: { name: KEY, value: es.caib.pinbal.limit.minut.no.laboral }
                         - column: { name: VALUE, value: "8" }
                         - column: { name: DESCRIPTION_KEY, value: propietat.limit.minut.no.laboral }
-                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_RECOBRIMENT }
                         - column: { name: POSITION, valueNumeric: 3 }
                         - column: { name: SOURCE_PROPERTY, value: FILE }
                         - column: { name: TYPE_CODE, value: INT }
@@ -96,7 +96,7 @@ databaseChangeLog:
                         - column: { name: KEY, value: es.caib.pinbal.limit.dia.laboral }
                         - column: { name: VALUE, value: "8000" }
                         - column: { name: DESCRIPTION_KEY, value: propietat.limit.dia.laboral }
-                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_RECOBRIMENT }
                         - column: { name: POSITION, valueNumeric: 4 }
                         - column: { name: SOURCE_PROPERTY, value: FILE }
                         - column: { name: TYPE_CODE, value: INT }
@@ -107,7 +107,7 @@ databaseChangeLog:
                         - column: { name: KEY, value: es.caib.pinbal.limit.dia.no.laboral }
                         - column: { name: VALUE, value: "10000" }
                         - column: { name: DESCRIPTION_KEY, value: propietat.limit.dia.no.laboral }
-                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_REOBRIMENT }
+                        - column: { name: GROUP_CODE, value: GENERAL_LIMIT_CONSULTA_RECOBRIMENT }
                         - column: { name: POSITION, valueNumeric: 5 }
                         - column: { name: SOURCE_PROPERTY, value: FILE }
                         - column: { name: TYPE_CODE, value: INT }

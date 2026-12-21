@@ -1,0 +1,86 @@
+databaseChangeLog:
+    # 1. Grupo LOGS_PLUGIN
+    - changeSet:
+          id: 2.0.2-367
+          author: Limit
+          comment: Issue 367 - Optimitzar el fitxer de log
+          changes:
+              - insert:
+                    tableName: pbl_config_group
+                    columns:
+                        - column: { name: PARENT_CODE, value: 'LOGS' }
+                        - column: { name: CODE, value: 'LOGS_PLUGIN' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.grup.logs.plugin' }
+                        - column: { name: POSITION, valueNumeric: 6 }
+
+    # 2. Configuraciones de logs de plugins (valores fijos)
+              - insert:
+                    tableName: pbl_config
+                    columns:
+                        - column: { name: KEY, value: 'es.caib.pinbal.log.plugin.ARXIU' }
+                        - column: { name: VALUE, value: 'false' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.log.plugin.ARXIU' }
+                        - column: { name: GROUP_CODE, value: 'LOGS_PLUGIN' }
+                        - column: { name: POSITION, valueNumeric: 0 }
+                        - column: { name: SOURCE_PROPERTY, value: 'DATABASE' }
+                        - column: { name: TYPE_CODE, value: 'BOOL' }
+
+              - insert:
+                    tableName: pbl_config
+                    columns:
+                        - column: { name: KEY, value: 'es.caib.pinbal.log.plugin.FIRMASERV' }
+                        - column: { name: VALUE, value: 'false' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.log.plugin.FIRMASERV' }
+                        - column: { name: GROUP_CODE, value: 'LOGS_PLUGIN' }
+                        - column: { name: POSITION, valueNumeric: 1 }
+                        - column: { name: SOURCE_PROPERTY, value: 'DATABASE' }
+                        - column: { name: TYPE_CODE, value: 'BOOL' }
+
+              - insert:
+                    tableName: pbl_config
+                    columns:
+                        - column: { name: KEY, value: 'es.caib.pinbal.log.plugin.USUARIS' }
+                        - column: { name: VALUE, value: 'false' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.log.plugin.USUARIS' }
+                        - column: { name: GROUP_CODE, value: 'LOGS_PLUGIN' }
+                        - column: { name: POSITION, valueNumeric: 2 }
+                        - column: { name: SOURCE_PROPERTY, value: 'DATABASE' }
+                        - column: { name: TYPE_CODE, value: 'BOOL' }
+
+              - insert:
+                    tableName: pbl_config
+                    columns:
+                        - column: { name: KEY, value: 'es.caib.pinbal.log.plugin.DADES_COMUNS' }
+                        - column: { name: VALUE, value: 'false' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.log.plugin.DADES_COMUNS' }
+                        - column: { name: GROUP_CODE, value: 'LOGS_PLUGIN' }
+                        - column: { name: POSITION, valueNumeric: 3 }
+                        - column: { name: SOURCE_PROPERTY, value: 'DATABASE' }
+                        - column: { name: TYPE_CODE, value: 'BOOL' }
+
+              - insert:
+                    tableName: pbl_config
+                    columns:
+                        - column: { name: KEY, value: 'es.caib.pinbal.log.plugin.ORGANS' }
+                        - column: { name: VALUE, value: 'false' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.log.plugin.ORGANS' }
+                        - column: { name: GROUP_CODE, value: 'LOGS_PLUGIN' }
+                        - column: { name: POSITION, valueNumeric: 4 }
+                        - column: { name: SOURCE_PROPERTY, value: 'DATABASE' }
+                        - column: { name: TYPE_CODE, value: 'BOOL' }
+
+    # 3. Grupo LOGS_SERVEI
+              - insert:
+                    tableName: pbl_config_group
+                    columns:
+                        - column: { name: PARENT_CODE, value: 'LOGS' }
+                        - column: { name: CODE, value: 'LOGS_SERVEI' }
+                        - column: { name: DESCRIPTION_KEY, value: 'propietat.grup.logs.servei' }
+                        - column: { name: POSITION, valueNumeric: 7 }
+
+    # 4. Configuraciones dinámicas de logs de servicios (INSERT...SELECT)
+              - sql:
+                    sql: |
+                        INSERT INTO pbl_config ("KEY", "VALUE", description_key, group_code, position, source_property, type_code)
+                        SELECT 'es.caib.pinbal.log.servei.' || CODCERTIFICADO, 'false', 'propietat.log.servei', 'LOGS_SERVEI', 0, 'DATABASE', 'BOOL'
+                        FROM CORE_SERVICIO

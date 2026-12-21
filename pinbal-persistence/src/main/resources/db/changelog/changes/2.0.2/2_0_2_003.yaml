@@ -1,6 +1,6 @@
 databaseChangeLog:
     - changeSet:
-          id: create-table-pbl-aplicacio-client
+          id: 2.0.2-368
           author: Limit
           comment: "#368 Registrar les aplicacions client que es connecten a pinbal per recobriment"
           changes:
