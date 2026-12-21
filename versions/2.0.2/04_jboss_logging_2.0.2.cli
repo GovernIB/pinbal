@@ -10,12 +10,27 @@
 # Execució (amb el JBoss arrencat; el canvi té efecte immediat, sense reiniciar):
 #   $JBOSS_HOME/bin/jboss-cli.sh --connect --file=04_jboss_logging_2.0.2.cli
 #
+# #367 Escriure el log en UTF-8.
+# Si la JVM no té locale UTF-8 (file.encoding=ANSI_X3.4-1968), els accents surten com "?" al
+# server.log i a la consola. Es fixa la codificació dels gestors per defecte (FILE i CONSOLE),
+# si existeixen. Si el servidor fa servir altres gestors, s'hi ha d'aplicar el mateix atribut.
+#
 # Rollback:
 #   $JBOSS_HOME/bin/jboss-cli.sh --connect --command="/subsystem=logging/logger=org.hibernate.orm.deprecation:remove"
+#   $JBOSS_HOME/bin/jboss-cli.sh --connect --command="/subsystem=logging/periodic-rotating-file-handler=FILE:undefine-attribute(name=encoding)"
+#   $JBOSS_HOME/bin/jboss-cli.sh --connect --command="/subsystem=logging/console-handler=CONSOLE:undefine-attribute(name=encoding)"
 # =====================================================================================
 
 if (outcome != success) of /subsystem=logging/logger=org.hibernate.orm.deprecation:read-resource
     /subsystem=logging/logger=org.hibernate.orm.deprecation:add(level=ERROR)
 else
     /subsystem=logging/logger=org.hibernate.orm.deprecation:write-attribute(name=level, value=ERROR)
+end-if
+
+if (outcome == success) of /subsystem=logging/periodic-rotating-file-handler=FILE:read-resource
+    /subsystem=logging/periodic-rotating-file-handler=FILE:write-attribute(name=encoding, value=UTF-8)
+end-if
+
+if (outcome == success) of /subsystem=logging/console-handler=CONSOLE:read-resource
+    /subsystem=logging/console-handler=CONSOLE:write-attribute(name=encoding, value=UTF-8)
 end-if

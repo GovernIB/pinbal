@@ -104,11 +104,14 @@
         	<use-deployment-logging-config value="false"/>
             <console-handler name="CONSOLE">
                 <level name="TRACE"/>
+                <!-- La JVM del contenidor no té locale UTF-8: sense això els accents surten com "?" -->
+                <encoding value="UTF-8"/>
                 <formatter>
                     <named-formatter name="COLOR-PATTERN"/>
                 </formatter>
             </console-handler>
             <periodic-rotating-file-handler name="FILE" autoflush="true">
+                <encoding value="UTF-8"/>
                 <formatter>
                     <named-formatter name="PATTERN"/>
                 </formatter>
