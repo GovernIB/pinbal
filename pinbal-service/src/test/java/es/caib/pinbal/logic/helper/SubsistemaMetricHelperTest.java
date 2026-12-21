@@ -257,6 +257,34 @@ public class SubsistemaMetricHelperTest {
         assertEquals(EstatSalutEnum.DEGRADED, integracio(integracions, "CLI").getEstat()); // 2 de 4
     }
 
+    // Només les entrades de recobriment (API) compten com a aplicacions client
+
+    @Test
+    public void consultesWebIJustificants_noRegistrenClient() {
+        // Abans, qualsevol usuari web autenticat sortia a "Aplicacions client"
+        SubsistemaMetricHelper.addSuccessOperation(SubsistemaMetricHelper.SubsistemesEnum.CWS.name(), "SV001", 10L);
+        SubsistemaMetricHelper.addErrorOperation(SubsistemaMetricHelper.SubsistemesEnum.CWA.name(), "SV001");
+        SubsistemaMetricHelper.addSuccessOperation(SubsistemaMetricHelper.SubsistemesEnum.JUS.name(), 10L);
+        SubsistemaMetricHelper.addErrorOperation(SubsistemaMetricHelper.SubsistemesEnum.JUS.name());
+
+        java.util.List<IntegracioSalut> integracions = SubsistemaMetricHelper.getIntegracionsSalut();
+        assertTrue(integracions.stream().noneMatch(i -> "CLI".equals(i.getCodi())));
+        // El servei SCSP sí que es compta
+        assertEquals(1L, integracio(integracions, "SCSP").getPeticions().getPeticionsOkUltimPeriode());
+        assertEquals(1L, integracio(integracions, "SCSP").getPeticions().getPeticionsErrorUltimPeriode());
+    }
+
+    @Test
+    public void consultesRecobrimentSincronesIAsincrones_registrenClient() {
+        SubsistemaMetricHelper.addSuccessOperation(CRS, "SV001", 10L);
+        SubsistemaMetricHelper.addErrorOperation(SubsistemaMetricHelper.SubsistemesEnum.CRA.name(), "SV001");
+
+        IntegracioSalut cli = integracio(SubsistemaMetricHelper.getIntegracionsSalut(), "CLI");
+        assertEquals(1L, cli.getPeticions().getPeticionsOkUltimPeriode());
+        assertEquals(1L, cli.getPeticions().getPeticionsErrorUltimPeriode());
+        assertTrue(cli.getPeticions().getPeticionsPerEntorn().containsKey("USERNAME"));
+    }
+
     // Sense usuari autenticat (tasques programades): no s'ha de registrar cap aplicació client
 
     @Test

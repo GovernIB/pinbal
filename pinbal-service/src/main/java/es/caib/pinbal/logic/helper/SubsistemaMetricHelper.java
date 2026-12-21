@@ -39,18 +39,27 @@ public class SubsistemaMetricHelper {
 
     @Getter
     public enum SubsistemesEnum {
-        CWS("Consulta web síncrona", true),
-        CRS("Consulta REST síncrona", true),
-        CWA("Consulta web asíncrona", false),
-        CRA("Consulta REST asíncrona", false),
-        JUS("Generar justificant", false);
+        CWS("Consulta web síncrona", true, false),
+        CRS("Consulta REST síncrona", true, true),
+        CWA("Consulta web asíncrona", false, false),
+        CRA("Consulta REST asíncrona", false, true),
+        JUS("Generar justificant", false, false);
 
         private final String nom;
         private final boolean sistemaCritic;
+        // Entrades de les API de recobriment (REST v1, REST v2 i SOAP): són les úniques que fan les
+        // aplicacions client. Les consultes web i els justificants no les compten com a "Aplicacions client".
+        private final boolean entradaAplicacioClient;
 
-        SubsistemesEnum(String nom, boolean sistemaCritic) {
+        SubsistemesEnum(String nom, boolean sistemaCritic, boolean entradaAplicacioClient) {
             this.nom = nom;
             this.sistemaCritic = sistemaCritic;
+            this.entradaAplicacioClient = entradaAplicacioClient;
+        }
+
+        static boolean isEntradaAplicacioClient(String codi) {
+            SubsistemesEnum subsistema = valueOfCodi(codi);
+            return subsistema != null && subsistema.entradaAplicacioClient;
         }
 
         public static SubsistemesEnum valueOfCodi(String codi) {
@@ -218,7 +227,7 @@ public class SubsistemaMetricHelper {
             darreresPeticionsServeis.add(true);
         }
 
-		String user = getUsuariAutenticat();
+		String user = SubsistemesEnum.isEntradaAplicacioClient(subsistema) ? getUsuariAutenticat() : null;
 		if (user != null && !user.trim().isEmpty()) {
 			getBackoffice(user).addSuccess(duracio);
 			darreresPeticionsBackoffice.add(true);
@@ -236,7 +245,7 @@ public class SubsistemaMetricHelper {
             darreresPeticionsServeis.add(false);
         }
 
-		String user = getUsuariAutenticat();
+		String user = SubsistemesEnum.isEntradaAplicacioClient(subsistema) ? getUsuariAutenticat() : null;
 		if (user != null && !user.trim().isEmpty()) {
 			getBackoffice(user).addError();
 			darreresPeticionsBackoffice.add(false);
