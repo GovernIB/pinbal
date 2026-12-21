@@ -65,6 +65,27 @@ public class SecurityConfigAutoritzacioTest {
     }
 
     @Test
+    public void salutInfo_ambRolComOAdmin_permes() throws Exception {
+        mockMvc.perform(get("/salut/v1/info").with(usuari("comanda", "PBL_COM")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/salut/v1/info").with(usuari("admin", "PBL_ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    public void salutInfo_senseRolComNiAdmin_prohibit() throws Exception {
+        // Abans arribava a l'EJB SalutService (@RolesAllowed PBL_COM, PBL_ADMIN) i tornava un 500
+        mockMvc.perform(get("/salut/v1/info").with(usuari("persona", "PBL_USER", "PBL_WS")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    public void salut_esPublic() throws Exception {
+        mockMvc.perform(get("/salut/v1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     public void altresApis_nomesRequereixenAutenticacio() throws Exception {
         mockMvc.perform(get("/procediments").with(usuari("persona", "PBL_USER")))
                 .andExpect(status().isOk());
@@ -86,7 +107,7 @@ public class SecurityConfigAutoritzacioTest {
     static class TestConfig {
         @RestController
         static class TestController {
-            @GetMapping({"/recobriment/v2/entitats", "/recobriment/v2/consultes/P1/solicitud/S1/justificant", "/recobriment/test", "/procediments"})
+            @GetMapping({"/recobriment/v2/entitats", "/recobriment/v2/consultes/P1/solicitud/S1/justificant", "/recobriment/test", "/procediments", "/salut/v1/info", "/salut/v1"})
             public String ok() {
                 return "ok";
             }

@@ -95,6 +95,13 @@ public class SecurityConfig {
             "/recobriment/v2/**"
     };
 
+    // Informació de l'aplicació per a COMANDA: l'EJB SalutService requereix PBL_COM o PBL_ADMIN.
+    // Es comprova també aquí perquè les crides sense el rol retornin un 403 en lloc d'un 500 (EJBAccessException).
+    // L'estat de salut (/salut/v1) continua sent públic.
+    private static final String[] SALUT_INFO_PATHS = {
+            "/salut/v1/info"
+    };
+
     // El WSDL (i els XSD que importa) del servei SOAP de recobriment es pot consultar sense autenticar.
     static final RequestMatcher WS_RECOBRIMENT_WSDL_MATCHER = request -> {
         String query = request.getQueryString();
@@ -127,6 +134,7 @@ public class SecurityConfig {
                         .requestMatchers(WS_RECOBRIMENT_WSDL_MATCHER).permitAll()
                         .antMatchers(WS_RECOBRIMENT_PATHS).hasAnyAuthority("PBL_WS")
                         .antMatchers(REST_RECOBRIMENT_V2_PATHS).hasAnyAuthority("PBL_WS")
+                        .antMatchers(SALUT_INFO_PATHS).hasAnyAuthority(BaseConfig.ROLE_COM, BaseConfig.ROLE_ADMIN)
                         .anyRequest().authenticated())
                 .headers(hd -> hd.frameOptions().disable())
                 .build();
