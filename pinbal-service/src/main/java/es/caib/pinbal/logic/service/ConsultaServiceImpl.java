@@ -143,7 +143,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -2446,9 +2445,6 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		try {
 			transactionTemplate.execute(new TransactionCallbackWithoutResult() {
 				protected void doInTransactionWithoutResult(TransactionStatus status) {
-					// Obtenir el nom/ID de la transacció actual
-					String transactionName = TransactionSynchronizationManager.getCurrentTransactionName();
-					log.info("Transacció iniciada - Nom: {}", transactionName);
 					try {
 						revisarEstatPeticioMultiplePendent(consultaId);
 					} catch (RuntimeException ex) {
