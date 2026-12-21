@@ -141,6 +141,10 @@
             <logger category="org.apache.activemq.audit">
                 <level name="WARN"/>
             </logger>
+            <!-- HHH90000022: la llibreria SCSP (scsp-core) fa servir la Criteria antiga de Hibernate i omple el log d'avisos -->
+            <logger category="org.hibernate.orm.deprecation">
+                <level name="ERROR"/>
+            </logger>
             <formatter name="PATTERN">
                 <pattern-formatter pattern="%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c] (%t) %s%e%n"/>
             </formatter>

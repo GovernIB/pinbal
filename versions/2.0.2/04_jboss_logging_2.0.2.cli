@@ -1,0 +1,21 @@
+# =====================================================================================
+# PINBAL 2.0.2 - Configuració del JBoss (logging)
+#
+# #367 Silenciar l'avís HHH90000022 de Hibernate.
+# La llibreria SCSP (scsp-core) fa servir la Criteria antiga de Hibernate, i cada consulta
+# escriu un WARN "HHH90000022: Hibernate's legacy org.hibernate.Criteria API is deprecated"
+# al server.log (sobretot la tasca de polling de SCSP). Les consultes són de la llibreria i no
+# es poden migrar des de PINBAL, així que es puja el nivell de la categoria a ERROR.
+#
+# Execució (amb el JBoss arrencat; el canvi té efecte immediat, sense reiniciar):
+#   $JBOSS_HOME/bin/jboss-cli.sh --connect --file=04_jboss_logging_2.0.2.cli
+#
+# Rollback:
+#   $JBOSS_HOME/bin/jboss-cli.sh --connect --command="/subsystem=logging/logger=org.hibernate.orm.deprecation:remove"
+# =====================================================================================
+
+if (outcome != success) of /subsystem=logging/logger=org.hibernate.orm.deprecation:read-resource
+    /subsystem=logging/logger=org.hibernate.orm.deprecation:add(level=ERROR)
+else
+    /subsystem=logging/logger=org.hibernate.orm.deprecation:write-attribute(name=level, value=ERROR)
+end-if
