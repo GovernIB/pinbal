@@ -1,5 +1,8 @@
 package es.caib.pinbal.logic.helper;
 
+import es.caib.comanda.model.server.monitoring.EstatSalutEnum;
+import es.caib.comanda.model.server.monitoring.IntegracioSalut;
+import es.caib.pinbal.plugin.CalculEstatSalut;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
@@ -24,6 +27,9 @@ public class SubsistemaMetricHelperTest {
 		// Establir el SecurityContext simulat a SecurityContextHolder
 		SecurityContextHolder.setContext(securityContext);
 		when(SecurityContextHolder.getContext().getAuthentication().getName()).thenReturn("USERNAME");
+
+		// Les mètriques són estàtiques: cada prova comença sense peticions
+		SubsistemaMetricHelper.reiniciaMetriques();
 	}
 
     @Test
@@ -115,5 +121,157 @@ public class SubsistemaMetricHelperTest {
         assertFalse(SubsistemaMetricHelper.SubsistemesEnum.CWA.isSistemaCritic());
         assertFalse(SubsistemaMetricHelper.SubsistemesEnum.CRA.isSistemaCritic());
         assertFalse(SubsistemaMetricHelper.SubsistemesEnum.JUS.isSistemaCritic());
+    }
+
+
+    // Estat de salut de les integracions SCSP i CLI
+    // /////////////////////////////////////////////////////////
+
+    private static final String CRS = SubsistemaMetricHelper.SubsistemesEnum.CRS.name();
+
+    private static void peticions(String servei, int ok, int errors) {
+        for (int i = 0; i < ok; i++) {
+            SubsistemaMetricHelper.addSuccessOperation(CRS, servei, 10L);
+        }
+        for (int i = 0; i < errors; i++) {
+            SubsistemaMetricHelper.addErrorOperation(CRS, servei);
+        }
+    }
+
+    private static IntegracioSalut integracio(java.util.List<IntegracioSalut> integracions, String codi) {
+        return integracions.stream()
+                .filter(i -> codi.equals(i.getCodi()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No hi ha la integració " + codi));
+    }
+
+    private static EstatSalutEnum estatServeis() {
+        return integracio(SubsistemaMetricHelper.getIntegracionsSalut(), "SCSP").getEstat();
+    }
+
+    @Test
+    public void estatIntegracio_senseCapPeticio_noRetornaIntegracions() {
+        assertTrue(SubsistemaMetricHelper.getIntegracionsSalut().isEmpty());
+    }
+
+    @Test
+    public void estatIntegracio_esCalculaSobreElTotalDePeticionsINoNomesLesCorrectes() {
+        // 1 correcta i 1 errònia: 50% d'errors (abans es dividia per les correctes: 100% i DOWN)
+        peticions("SV001", 1, 1);
+
+        assertEquals(EstatSalutEnum.DEGRADED, estatServeis());
+    }
+
+    @Test
+    public void estatIntegracio_totesCorrectes_UP() {
+        peticions("SV001", 5, 0);
+
+        assertEquals(EstatSalutEnum.UP, estatServeis());
+    }
+
+    @Test
+    public void estatIntegracio_totesErronies_DOWN() {
+        peticions("SV001", 0, 5);
+
+        assertEquals(EstatSalutEnum.DOWN, estatServeis());
+    }
+
+    @Test
+    public void estatIntegracio_periodeAmbPeticionsSuficients_usaElPercentatgeDelPeriode() {
+        peticions("SV001", 18, 2); // 10% d'errors
+        assertEquals(EstatSalutEnum.UP, estatServeis());
+
+        peticions("SV001", 17, 3); // 15% d'errors
+        assertEquals(EstatSalutEnum.WARN, estatServeis());
+    }
+
+    @Test
+    public void estatIntegracio_periodeAmbPocsPeticions_usaLesDarreres20() {
+        peticions("SV001", 0, CalculEstatSalut.MIN_PETICIONS);
+        assertEquals(EstatSalutEnum.DOWN, estatServeis());
+
+        // Una sola petició correcta no és significativa: les darreres 20 tenen 19 errors (95%)
+        peticions("SV001", 1, 0);
+        assertEquals(EstatSalutEnum.ERROR, estatServeis());
+    }
+
+    @Test
+    public void estatIntegracio_periodeAmbPeticionsSuficients_ignoraLesAnteriors() {
+        peticions("SV001", 0, CalculEstatSalut.MIN_PETICIONS);
+        assertEquals(EstatSalutEnum.DOWN, estatServeis());
+
+        peticions("SV001", CalculEstatSalut.MIN_PETICIONS, 0);
+        assertEquals(EstatSalutEnum.UP, estatServeis());
+    }
+
+    @Test
+    public void estatIntegracio_periodeSensePeticions_mantéLEstatDeLesDarreres() {
+        peticions("SV001", 0, 3);
+        assertEquals(EstatSalutEnum.DOWN, estatServeis());
+
+        // Sense peticions noves no surt WARN (abans 0/0 donava NaN), sinó l'estat de les darreres peticions
+        IntegracioSalut scsp = integracio(SubsistemaMetricHelper.getIntegracionsSalut(), "SCSP");
+        assertEquals(EstatSalutEnum.DOWN, scsp.getEstat());
+        assertEquals(0L, scsp.getPeticions().getPeticionsOkUltimPeriode());
+        assertEquals(0L, scsp.getPeticions().getPeticionsErrorUltimPeriode());
+    }
+
+    @Test
+    public void estatIntegracio_agregaTotsElsServeis() {
+        peticions("SV001", 10, 0);
+        peticions("SV002", 0, 10);
+
+        IntegracioSalut scsp = integracio(SubsistemaMetricHelper.getIntegracionsSalut(), "SCSP");
+
+        assertEquals(EstatSalutEnum.DEGRADED, scsp.getEstat()); // 50% d'errors entre els dos serveis
+        assertEquals(10L, scsp.getPeticions().getPeticionsOkUltimPeriode());
+        assertEquals(10L, scsp.getPeticions().getPeticionsErrorUltimPeriode());
+        assertEquals(2, scsp.getPeticions().getPeticionsPerEntorn().size());
+    }
+
+    @Test
+    public void estatIntegracio_aplicacionsClient_comptaLesPeticionsDelPeriode() {
+        // Abans, en llegir SCSP es reiniciaven també els comptadors de CLI i sempre sortien a 0
+        peticions("SV001", 3, 1);
+
+        java.util.List<IntegracioSalut> integracions = SubsistemaMetricHelper.getIntegracionsSalut();
+        IntegracioSalut cli = integracio(integracions, "CLI");
+
+        assertEquals(3L, cli.getPeticions().getPeticionsOkUltimPeriode());
+        assertEquals(1L, cli.getPeticions().getPeticionsErrorUltimPeriode());
+        assertEquals(EstatSalutEnum.DEGRADED, cli.getEstat()); // 25% d'errors (1 de 4)
+    }
+
+    @Test
+    public void estatIntegracio_aplicacionsClientIServeisEsCalculenPerSeparat() {
+        // Peticions sense servei: només compten per a les aplicacions client
+        SubsistemaMetricHelper.addErrorOperation(CRS);
+        SubsistemaMetricHelper.addErrorOperation(CRS);
+        peticions("SV001", 2, 0);
+
+        java.util.List<IntegracioSalut> integracions = SubsistemaMetricHelper.getIntegracionsSalut();
+
+        assertEquals(EstatSalutEnum.UP, integracio(integracions, "SCSP").getEstat());
+        assertEquals(EstatSalutEnum.DEGRADED, integracio(integracions, "CLI").getEstat()); // 2 de 4
+    }
+
+    // Estat dels subsistemes (mateixa política)
+
+    @Test
+    public void estatSubsistema_senseCapPeticio_UNKNOWN() {
+        SubsistemaMetricHelper.SubsistemesInfo info = SubsistemaMetricHelper.getSubsistemesInfo();
+
+        info.getSubsistemesSalut().forEach(s -> assertEquals(EstatSalutEnum.UNKNOWN, s.getEstat(), s.getCodi()));
+        assertEquals(EstatSalutEnum.UNKNOWN, info.getEstatGlobal());
+    }
+
+    @Test
+    public void estatSubsistema_ambPocsPeticions_usaLesDarreres() {
+        peticions(null, 1, 1);
+
+        SubsistemaMetricHelper.SubsistemesInfo info = SubsistemaMetricHelper.getSubsistemesInfo();
+
+        assertEquals(EstatSalutEnum.DEGRADED, info.getSubsistemesSalut().stream()
+                .filter(s -> CRS.equals(s.getCodi())).findFirst().orElseThrow().getEstat());
     }
 }

@@ -35,6 +35,16 @@ public class LastRequestsFifo {
         return size;
     }
 
+    /** Nombre de peticions OK a la finestra actual. */
+    public synchronized int getOkCount() {
+        return okCount;
+    }
+
+    /** Nombre de peticions amb ERROR a la finestra actual. */
+    public synchronized int getErrorCount() {
+        return size - okCount;
+    }
+
     /** Percentatge (0-100 arrodonit) de peticions OK a la finestra actual. Retorna 0 si size==0. */
     public synchronized double getOkPercent() {
         if (size == 0) return 0;

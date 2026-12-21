@@ -90,6 +90,43 @@ class PluginMetricHelperTest {
         assertThat(despres.getPeticions().getPeticionsOkUltimPeriode()).isZero();
     }
 
+    @Test
+    void withNoNewRequestsKeepsStateOfLastRequests() {
+        for (int i = 0; i < 3; i++) {
+            PluginMetricHelper.addErrorOperation(IntegracioApp.DIB);
+        }
+        assertThat(findSalut(IntegracioApp.DIB).getEstat()).isEqualTo(EstatSalutEnum.DOWN);
+
+        IntegracioSalut senseNovesPeticions = findSalut(IntegracioApp.DIB);
+        assertThat(senseNovesPeticions.getEstat()).isEqualTo(EstatSalutEnum.DOWN);
+        assertThat(senseNovesPeticions.getPeticions().getPeticionsErrorUltimPeriode()).isZero();
+    }
+
+    @Test
+    void withFewRequestsAfterAFullPeriodUsesLast20Requests() {
+        for (int i = 0; i < CalculEstatSalut.MIN_PETICIONS; i++) {
+            PluginMetricHelper.addErrorOperation(IntegracioApp.DIS);
+        }
+        assertThat(findSalut(IntegracioApp.DIS).getEstat()).isEqualTo(EstatSalutEnum.DOWN);
+
+        // Una sola petició correcta no és significativa: les darreres 20 tenen 19 errors (95%) -> ERROR
+        PluginMetricHelper.addSuccessOperation(IntegracioApp.DIS, 1L);
+        assertThat(findSalut(IntegracioApp.DIS).getEstat()).isEqualTo(EstatSalutEnum.ERROR);
+    }
+
+    @Test
+    void withAFullPeriodIgnoresPreviousRequests() {
+        for (int i = 0; i < CalculEstatSalut.MIN_PETICIONS; i++) {
+            PluginMetricHelper.addErrorOperation(IntegracioApp.EML);
+        }
+        assertThat(findSalut(IntegracioApp.EML).getEstat()).isEqualTo(EstatSalutEnum.DOWN);
+
+        for (int i = 0; i < CalculEstatSalut.MIN_PETICIONS; i++) {
+            PluginMetricHelper.addSuccessOperation(IntegracioApp.EML, 1L);
+        }
+        assertThat(findSalut(IntegracioApp.EML).getEstat()).isEqualTo(EstatSalutEnum.UP);
+    }
+
     private IntegracioSalut findSalut(IntegracioApp plugin) {
         List<IntegracioSalut> salut = PluginMetricHelper.getIntegracionsSalut();
         Optional<IntegracioSalut> trobat = salut.stream()

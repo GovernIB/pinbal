@@ -5,10 +5,11 @@ import es.caib.comanda.model.server.monitoring.EstatSalutEnum;
 import es.caib.comanda.model.server.monitoring.IntegracioInfo;
 import es.caib.comanda.model.server.monitoring.SalutInfo;
 import es.caib.comanda.model.server.monitoring.SubsistemaInfo;
+import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import es.caib.pinbal.logic.helper.ConfigHelper;
 import es.caib.pinbal.logic.helper.IntegracioHelper;
 import es.caib.pinbal.logic.helper.SubsistemaMetricHelper;
-import es.caib.pinbal.logic.intf.dto.IntegracioDto;
+import es.caib.pinbal.plugin.PluginMetricHelper;
 import es.caib.pinbal.persist.entity.Avis;
 import es.caib.pinbal.persist.entity.Servei;
 import es.caib.pinbal.persist.repository.AvisRepository;
@@ -26,6 +27,7 @@ import org.mockito.quality.Strictness;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,12 +58,7 @@ public class SalutServiceImplTest {
     }
 
     @Test
-    public void getIntegracions_combinaIntegracionsIServeis() {
-        IntegracioDto integracio = new IntegracioDto();
-        integracio.setCodi("ARXIU");
-        integracio.setNom("Arxiu digital");
-        when(integracioHelper.findAll()).thenReturn(Collections.singletonList(integracio));
-
+    public void getIntegracions_retornaPluginsIAplicacionsClient() {
         Servei servei = new Servei();
         servei.setCodi("SV001");
         servei.setDescripcio("Servei 001");
@@ -69,11 +66,18 @@ public class SalutServiceImplTest {
 
         List<IntegracioInfo> result = salutService.getIntegracions();
 
-        assertEquals(4, result.size());
-        assertTrue(result.stream().anyMatch(i -> "ARXIU".equals(i.getCodi())));
-        assertTrue(result.stream().anyMatch(i -> "SV001".equals(i.getCodi())));
-        assertTrue(result.stream().anyMatch(i -> "SCSP".equals(i.getCodi())));
+        // Plugins (codis de COMANDA) + aplicacions client. Els serveis SCSP no s'informen.
+        assertEquals(PluginMetricHelper.plugins.size() + 1, result.size(),
+                () -> "Integracions retornades: " + result.stream().map(IntegracioInfo::getCodi).collect(Collectors.toList()));
+        for (IntegracioApp plugin : PluginMetricHelper.plugins) {
+            assertTrue(result.stream().anyMatch(i -> plugin.getCodi().equals(i.getCodi()) && plugin.getNom().equals(i.getNom())),
+                    "Falta la integració del plugin " + plugin.getCodi());
+        }
+        assertTrue(result.stream().anyMatch(i -> "ARX".equals(i.getCodi())));
         assertTrue(result.stream().anyMatch(i -> "CLI".equals(i.getCodi())));
+        assertFalse(result.stream().anyMatch(i -> "SV001".equals(i.getCodi())));
+        assertFalse(result.stream().anyMatch(i -> "SCSP".equals(i.getCodi())));
+        verifyNoInteractions(integracioHelper);
     }
 
     @Test

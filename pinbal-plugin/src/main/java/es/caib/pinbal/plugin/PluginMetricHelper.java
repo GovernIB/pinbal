@@ -6,7 +6,6 @@ import com.codahale.metrics.Timer;
 import es.caib.comanda.model.server.monitoring.EstatSalutEnum;
 import es.caib.comanda.model.server.monitoring.IntegracioPeticions;
 import es.caib.comanda.model.server.monitoring.IntegracioSalut;
-import es.caib.comanda.ms.salut.helper.EstatHelper;
 import es.caib.comanda.ms.salut.helper.IntegracioApp;
 import lombok.Getter;
 import lombok.Setter;
@@ -47,16 +46,13 @@ public class PluginMetricHelper {
 
     @Getter
     private static class Metrics {
-        private static final int MIN_PETICIONS = 20;
-
         private IntegracioApp plugin;
         private Timer timerOkGlobal;
         private Counter counterErrorGlobal;
         private Timer timerOkLocal;
         private Counter counterErrorLocal;
-        private EstatSalutEnum darrerEstat = EstatSalutEnum.UNKNOWN;
-        // FIFO de les darreres MIN_PETICIONS peticions
-        private final LastRequestsFifo lastRequestsFifo = new LastRequestsFifo(MIN_PETICIONS);
+        // FIFO de les darreres CalculEstatSalut.MIN_PETICIONS peticions
+        private final LastRequestsFifo lastRequestsFifo = CalculEstatSalut.novaFinestraDarreresPeticions();
         @Setter
         private String endpoint;
 
@@ -71,7 +67,7 @@ public class PluginMetricHelper {
             this.counterErrorLocal = localRegistry.counter("subsistema." + plugin.name() + ".local.errors");
         }
 
-        // Registra el resultat d'una petició al FIFO de les darreres MIN_PETICIONS
+        // Registra el resultat d'una petició al FIFO de les darreres peticions
         private void recordOutcome(boolean ok) {
             this.lastRequestsFifo.add(ok);
         }
@@ -97,26 +93,7 @@ public class PluginMetricHelper {
         }
 
         public EstatSalutEnum getEstatPeriode() {
-            final long okActual = timerOkLocal.getCount();
-            final long koActual = counterErrorLocal.getCount();
-            final long totalActual = okActual + koActual;
-
-            double percentErrors;
-
-            // Si el darrer període té 20 o més peticions, utilitzam exclusivament aquest període
-            if (totalActual >= MIN_PETICIONS) {
-                percentErrors = (koActual * 100.0) / totalActual;
-            } else {
-                // Si el darrer període té menys de 20 peticions, utilitzam les últimes 20 peticions via FIFO
-                int sizeSnapshot = this.lastRequestsFifo.size();
-                if (sizeSnapshot == 0) {
-                    return darrerEstat;
-                }
-                percentErrors = this.lastRequestsFifo.getErrorPercent();
-            }
-            EstatSalutEnum estat = EstatHelper.calculaEstat(percentErrors);
-            this.darrerEstat = estat;
-            return estat;
+            return CalculEstatSalut.calculaEstat(plugin.name(), getPeriodeSuccess(), getPeriodeError(), lastRequestsFifo);
         }
 
         public int getPeriodeMean() {

@@ -4,7 +4,7 @@ import com.codahale.metrics.Counter;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
 import es.caib.comanda.model.server.monitoring.*;
-import es.caib.comanda.ms.salut.helper.EstatHelper;
+import es.caib.pinbal.plugin.CalculEstatSalut;
 import es.caib.pinbal.plugin.LastRequestsFifo;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,6 +25,9 @@ public class SubsistemaMetricHelper {
     private static final Map<String, Metrics> subsistemes = new HashMap<>();
     private static final Map<String, Metrics> servei = new HashMap<>();
     private static final Map<String, Metrics> backoffice = new HashMap<>();
+    // Darreres peticions de cada integració agregada (tots els serveis SCSP / totes les aplicacions client)
+    private static LastRequestsFifo darreresPeticionsServeis = CalculEstatSalut.novaFinestraDarreresPeticions();
+    private static LastRequestsFifo darreresPeticionsBackoffice = CalculEstatSalut.novaFinestraDarreresPeticions();
     static {
         for (SubsistemesEnum s : SubsistemesEnum.values()) {
             getSubsistema(s.name());
@@ -60,16 +63,13 @@ public class SubsistemaMetricHelper {
 
     @Getter
     private static class Metrics {
-        private static final int MIN_PETICIONS = 20;
-
         private String nom;
         private Timer timerOkGlobal;
         private Counter counterErrorGlobal;
         private Timer timerOkLocal;
         private Counter counterErrorLocal;
-        private EstatSalutEnum darrerEstat = EstatSalutEnum.UNKNOWN;
-        // FIFO de les darreres MIN_PETICIONS peticions
-        private final LastRequestsFifo lastRequestsFifo = new LastRequestsFifo(MIN_PETICIONS);
+        // FIFO de les darreres CalculEstatSalut.MIN_PETICIONS peticions
+        private final LastRequestsFifo lastRequestsFifo = CalculEstatSalut.novaFinestraDarreresPeticions();
 
         public Metrics(String nom) {
             this.nom = nom;
@@ -82,7 +82,7 @@ public class SubsistemaMetricHelper {
             this.counterErrorLocal = localRegistry.counter("subsistema." + nom + ".local.errors");
         }
 
-        // Registra el resultat d'una petició al FIFO de les darreres MIN_PETICIONS
+        // Registra el resultat d'una petició al FIFO de les darreres peticions
         private void recordOutcome(boolean ok) {
             this.lastRequestsFifo.add(ok);
         }
@@ -108,26 +108,7 @@ public class SubsistemaMetricHelper {
         }
 
         public EstatSalutEnum getEstatPeriode() {
-            final long okActual = timerOkLocal.getCount();
-            final long koActual = counterErrorLocal.getCount();
-            final long totalActual = okActual + koActual;
-
-            double percentErrors;
-
-            // Si el darrer període té 20 o més peticions, utilitzam exclusivament aquest període
-            if (totalActual >= MIN_PETICIONS) {
-                percentErrors = (koActual * 100.0) / totalActual;
-            } else {
-                // Si el darrer període té menys de 20 peticions, utilitzam les últimes 20 peticions via FIFO
-                int sizeSnapshot = this.lastRequestsFifo.size();
-                if (sizeSnapshot == 0) {
-                    return darrerEstat;
-                }
-                percentErrors = this.lastRequestsFifo.getErrorPercent();
-            }
-            EstatSalutEnum estat = EstatHelper.calculaEstat(percentErrors);
-            this.darrerEstat = estat;
-            return estat;
+            return CalculEstatSalut.calculaEstat(nom, getPeriodeSuccess(), getPeriodeError(), lastRequestsFifo);
         }
 
         public int getPeriodeMean() {
@@ -184,6 +165,20 @@ public class SubsistemaMetricHelper {
         return metrica;
     }
 
+    /** Elimina totes les mètriques i torna a l'estat inicial. Només per a les proves. */
+    static synchronized void reiniciaMetriques() {
+        registry.removeMatching(com.codahale.metrics.MetricFilter.ALL);
+        localRegistry.removeMatching(com.codahale.metrics.MetricFilter.ALL);
+        subsistemes.clear();
+        servei.clear();
+        backoffice.clear();
+        darreresPeticionsServeis = CalculEstatSalut.novaFinestraDarreresPeticions();
+        darreresPeticionsBackoffice = CalculEstatSalut.novaFinestraDarreresPeticions();
+        for (SubsistemesEnum s : SubsistemesEnum.values()) {
+            getSubsistema(s.name());
+        }
+    }
+
     private static void resetLocalTimers(boolean sub) {
 		Map<String, Metrics> METRICS = new HashMap<>();
 		if (sub) {
@@ -206,11 +201,13 @@ public class SubsistemaMetricHelper {
 		getSubsistema(subsistema).addSuccess(duracio);
         if (servei != null && !servei.trim().isEmpty()) {
             getServei(servei).addSuccess(duracio);
+            darreresPeticionsServeis.add(true);
         }
 
 		String user = SecurityContextHolder.getContext().getAuthentication().getName();
 		if (user != null && !user.trim().isEmpty()) {
 			getBackoffice(user).addSuccess(duracio);
+			darreresPeticionsBackoffice.add(true);
 		}
     }
 
@@ -222,11 +219,13 @@ public class SubsistemaMetricHelper {
 		getSubsistema(subsistema).addError();
         if (servei != null && !servei.trim().isEmpty()) {
             getServei(servei).addError();
+            darreresPeticionsServeis.add(false);
         }
 
 		String user = SecurityContextHolder.getContext().getAuthentication().getName();
 		if (user != null && !user.trim().isEmpty()) {
 			getBackoffice(user).addError();
+			darreresPeticionsBackoffice.add(false);
 		}
     }
 
@@ -341,12 +340,13 @@ public class SubsistemaMetricHelper {
     public static List<IntegracioSalut> getIntegracionsSalut() {
         List<IntegracioSalut> integracionsSalut = new ArrayList<>();
 
-		IntegracioSalut integracioServei = getIntegracionSalut("SCSP", servei);
+		// Els comptadors del període es reinicien al final, quan ja s'han llegit les dues integracions
+		IntegracioSalut integracioServei = getIntegracionSalut("SCSP", servei, darreresPeticionsServeis);
 		if (integracioServei != null) {
 			integracionsSalut.add(integracioServei);
 		}
 
-		IntegracioSalut integracioBackoffice = getIntegracionSalut("CLI", backoffice);
+		IntegracioSalut integracioBackoffice = getIntegracionSalut("CLI", backoffice, darreresPeticionsBackoffice);
 		if (integracioBackoffice != null) {
 			integracionsSalut.add(integracioBackoffice);
 		}
@@ -354,7 +354,7 @@ public class SubsistemaMetricHelper {
         resetLocalTimers(false);
         return integracionsSalut;
     }
-    private static IntegracioSalut getIntegracionSalut(String codi, Map<String, Metrics> map) {
+    private static IntegracioSalut getIntegracionSalut(String codi, Map<String, Metrics> map, LastRequestsFifo darreresPeticions) {
         IntegracioSalut integracioSalut = null;
 		Map<String, IntegracioPeticions> peticionsMap = new HashMap<>();
 		var totalOk = 0L;
@@ -395,9 +395,7 @@ public class SubsistemaMetricHelper {
 				.peticionsPerEntorn(peticionsMap)
 				.tempsMigUltimPeriode(tempsMigUltimPeriode);
 
-			EstatSalutEnum estat = EstatHelper.calculaEstat(
-				(peticions.getTotalError() * 100.0) / peticions.getTotalOk()
-			);
+			EstatSalutEnum estat = CalculEstatSalut.calculaEstat(codi, peticionsOkUltimPeriode, peticionsErrorUltimPeriode, darreresPeticions);
 
 			integracioSalut = new IntegracioSalut()
 				.codi(codi)
@@ -405,7 +403,6 @@ public class SubsistemaMetricHelper {
 				.peticions(peticions);
 		}
 
-        resetLocalTimers(false);
         return integracioSalut;
     }
 
