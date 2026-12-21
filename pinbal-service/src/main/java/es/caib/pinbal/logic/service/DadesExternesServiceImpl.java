@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
 
 /**
@@ -37,6 +38,10 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 	private final ConfigHelper configHelper;
     private final IntegracioHelper integracioHelper;
 	private DadesComunsPlugin dadesComunsPlugin;
+	// Valor de la propietat de logs amb què s'ha creat el plugin: el plugin només la llegeix en crear-se
+	private String dadesComunsPluginLogs;
+
+	static final String PROPERTY_LOG_PLUGIN_DADES_COMUNS = "es.caib.pinbal.log.plugin.DADES_COMUNS";
 
 	@Cacheable(value = "paisos", key = "#idioma")
 	@Override
@@ -145,7 +150,13 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 	}
 
 	private DadesComunsPlugin getPlugin() throws Exception {
+		String logs = configHelper.getConfig(PROPERTY_LOG_PLUGIN_DADES_COMUNS);
+		if (dadesComunsPlugin != null && !Objects.equals(logs, dadesComunsPluginLogs)) {
+			// S'ha canviat l'activació dels logs: es torna a crear el plugin perquè tingui efecte sense reiniciar
+			dadesComunsPlugin = null;
+		}
 		if (dadesComunsPlugin == null) {
+			dadesComunsPluginLogs = logs;
 			String propertyKeyBase =  "es.caib.pinbal.";
 			Properties propietats = configHelper.getEnvironmentProperties();
 			String pluginClass = "es.caib.pinbal.plugin.dadescomunes.DadesComunsPluginImpl";

@@ -1044,6 +1044,11 @@ public class PluginHelper {
 			case "UNITATS":
 				unitatsOrganitzativesPlugin = null;
 				break;
+			case "LOGS_PLUGIN":
+				// Cada plugin llegeix es.caib.pinbal.log.plugin.* en crear-se: s'han de tornar a crear
+				// perquè el canvi tingui efecte sense reiniciar
+				resetPlugins();
+				break;
 			default:
 				break;
 		}

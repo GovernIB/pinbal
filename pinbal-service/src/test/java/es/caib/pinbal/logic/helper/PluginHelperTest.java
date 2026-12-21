@@ -652,6 +652,17 @@ public class PluginHelperTest {
     }
 
     @Test
+    public void resetPlugins_grupLogsPlugin_buidaTotsElsPlugins() {
+        // Els plugins llegeixen la propietat de logs en crear-se: s'han de tornar a crear
+        pluginHelper.resetPlugins("LOGS_PLUGIN");
+
+        assertNull(ReflectionTestUtils.getField(pluginHelper, "dadesUsuariPlugin"));
+        assertNull(ReflectionTestUtils.getField(pluginHelper, "firmaServidorPlugin"));
+        assertNull(ReflectionTestUtils.getField(pluginHelper, "arxiuPlugin"));
+        assertNull(ReflectionTestUtils.getField(pluginHelper, "unitatsOrganitzativesPlugin"));
+    }
+
+    @Test
     public void resetPlugins_grupDesconegut_noBuidaRes() {
         pluginHelper.resetPlugins("ALTRE");
 
