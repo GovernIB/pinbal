@@ -34,6 +34,8 @@ INSERT INTO pbl_config (key, value, description_key, group_code, position, sourc
 	VALUES ('es.caib.pinbal.log.plugin.USUARIS', 'false', 'propietat.log.plugin.USUARIS', 'LOGS_PLUGIN', 2, 'DATABASE', 'BOOL');
 INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
 	VALUES ('es.caib.pinbal.log.plugin.DADES_COMUNS', 'false', 'propietat.log.plugin.DADES_COMUNS', 'LOGS_PLUGIN', 3, 'DATABASE', 'BOOL');
+INSERT INTO pbl_config (key, value, description_key, group_code, position, source_property, type_code)
+	VALUES ('es.caib.pinbal.log.plugin.ORGANS', 'false', 'propietat.log.plugin.ORGANS', 'LOGS_PLUGIN', 4, 'DATABASE', 'BOOL');
 
 INSERT INTO pbl_config_group (parent_code, code, description_key, position)
 	VALUES ('LOGS', 'LOGS_SERVEI', 'propietat.grup.logs.servei', 7);
