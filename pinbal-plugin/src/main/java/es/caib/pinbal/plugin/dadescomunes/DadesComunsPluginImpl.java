@@ -17,6 +17,7 @@ import org.fundaciobit.pluginsib.core.v3.utils.AbstractPluginProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +31,11 @@ import java.util.Map;
 import java.util.Properties;
 
 public class DadesComunsPluginImpl extends AbstractPluginProperties implements DadesComunsPlugin {
+
+	static final String TIMEOUT_CONNECT_PROP = "dadescomunes.timeout.connect";
+	static final String TIMEOUT_READ_PROP = "dadescomunes.timeout.read";
+	static final int TIMEOUT_CONNECT_DEFECTE = 10000;
+	static final int TIMEOUT_READ_DEFECTE = 30000;
 
 	private LoggerPlugin loggerPlugin = new LoggerPlugin(LOGGER);
 
@@ -59,7 +65,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
 
         try {
             URL url = new URL(getDadesComunesBaseUrl() + "/services/paisos/format/JSON/idioma/" + idioma.toLowerCase());
-            HttpURLConnection httpConnection = (HttpURLConnection)url.openConnection();
+            HttpURLConnection httpConnection = obrirConnexio(url);
             httpConnection.setRequestMethod("GET");
             httpConnection.setDoInput(true);
             httpConnection.setDoOutput(true);
@@ -119,7 +125,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
 
         try {
             URL url = new URL(getDadesComunesBaseUrl() + "/services/provincies/format/JSON/idioma/" + idioma.toLowerCase());
-            HttpURLConnection httpConnection = (HttpURLConnection)url.openConnection();
+            HttpURLConnection httpConnection = obrirConnexio(url);
             httpConnection.setRequestMethod("GET");
             httpConnection.setDoInput(true);
             httpConnection.setDoOutput(true);
@@ -175,7 +181,7 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
         try {
             URL url = new URL(getDadesComunesBaseUrl() + "/services/municipis/" + provinciaCodi + "/format/JSON");
             accioParams.put("url", url.toString());
-            HttpURLConnection httpConnection = (HttpURLConnection)url.openConnection();
+            HttpURLConnection httpConnection = obrirConnexio(url);
             httpConnection.setRequestMethod("GET");
             httpConnection.setDoInput(true);
             httpConnection.setDoOutput(true);
@@ -222,6 +228,40 @@ public class DadesComunsPluginImpl extends AbstractPluginProperties implements D
 
     private String getDadesComunesBaseUrl() {
         return this.getProperty("dadescomunes.base.url", "https://proves.caib.es/dadescomunsfront");
+    }
+
+    /**
+     * Obre la connexió amb temps límit: sense, si el servei no respon, la consulta espera el temps
+     * del sistema operatiu (més de 2 minuts).
+     */
+    private HttpURLConnection obrirConnexio(URL url) throws IOException {
+        HttpURLConnection httpConnection = (HttpURLConnection) url.openConnection();
+        httpConnection.setConnectTimeout(getTimeoutConnect());
+        httpConnection.setReadTimeout(getTimeoutRead());
+        return httpConnection;
+    }
+
+    int getTimeoutConnect() {
+        return getTimeout(TIMEOUT_CONNECT_PROP, TIMEOUT_CONNECT_DEFECTE);
+    }
+
+    int getTimeoutRead() {
+        return getTimeout(TIMEOUT_READ_PROP, TIMEOUT_READ_DEFECTE);
+    }
+
+    private int getTimeout(String propietat, int valorDefecte) {
+        String valor = this.getProperty(propietat);
+        if (Strings.isBlank(valor)) {
+            return valorDefecte;
+        }
+        try {
+            int timeout = Integer.parseInt(valor.trim());
+            return timeout > 0 ? timeout : valorDefecte;
+        } catch (NumberFormatException ex) {
+            LOGGER.warn("Valor no vàlid per a la propietat es.caib.pinbal." + propietat + ": " + valor
+                    + ". S'utilitza el valor per defecte (" + valorDefecte + " ms)");
+            return valorDefecte;
+        }
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DadesComunsPluginImpl.class);

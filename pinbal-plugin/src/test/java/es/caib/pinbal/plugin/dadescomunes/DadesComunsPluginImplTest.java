@@ -237,4 +237,53 @@ class DadesComunsPluginImplTest {
         DadesComunsPluginImpl plugin = new DadesComunsPluginImpl("custom.", properties);
         assertThat(plugin).isNotNull();
     }
+
+    // ------------------------- temps límit -------------------------
+
+    @Test
+    void servidorQueNoRespon_fallaAlCapDelTempsLimitDeLectura() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        // El servidor accepta la connexió però no respon
+        server.createContext("/services/paisos/format/JSON/idioma/ca", exchange -> {
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+        });
+        server.start();
+        Properties properties = new Properties();
+        properties.setProperty("es.caib.pinbal.dadescomunes.base.url", "http://127.0.0.1:" + server.getAddress().getPort());
+        properties.setProperty("es.caib.pinbal.dadescomunes.timeout.read", "300");
+        DadesComunsPluginImpl plugin = new DadesComunsPluginImpl(properties);
+
+        long inici = System.currentTimeMillis();
+        assertThatThrownBy(() -> plugin.findPaisos("ca"))
+                .isInstanceOf(SistemaExternException.class)
+                .hasRootCauseInstanceOf(java.net.SocketTimeoutException.class);
+        assertThat(System.currentTimeMillis() - inici).isLessThan(5000);
+    }
+
+    @Test
+    void tempsLimitPerDefecte() {
+        DadesComunsPluginImpl plugin = crearPlugin(1);
+
+        assertThat(plugin.getTimeoutConnect()).isEqualTo(DadesComunsPluginImpl.TIMEOUT_CONNECT_DEFECTE);
+        assertThat(plugin.getTimeoutRead()).isEqualTo(DadesComunsPluginImpl.TIMEOUT_READ_DEFECTE);
+    }
+
+    @Test
+    void tempsLimitConfigurablesIValorsNoValidsFanServirElPerDefecte() {
+        Properties properties = new Properties();
+        properties.setProperty("es.caib.pinbal.dadescomunes.timeout.connect", " 2500 ");
+        properties.setProperty("es.caib.pinbal.dadescomunes.timeout.read", "abc");
+        DadesComunsPluginImpl plugin = new DadesComunsPluginImpl(properties);
+
+        assertThat(plugin.getTimeoutConnect()).isEqualTo(2500);
+        assertThat(plugin.getTimeoutRead()).isEqualTo(DadesComunsPluginImpl.TIMEOUT_READ_DEFECTE);
+
+        properties.setProperty("es.caib.pinbal.dadescomunes.timeout.connect", "0");
+        assertThat(plugin.getTimeoutConnect()).isEqualTo(DadesComunsPluginImpl.TIMEOUT_CONNECT_DEFECTE);
+    }
 }
