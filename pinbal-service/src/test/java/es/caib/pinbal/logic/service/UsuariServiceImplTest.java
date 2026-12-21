@@ -43,6 +43,7 @@ import ma.glasnost.orika.MapperFacade;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -663,6 +664,7 @@ public class UsuariServiceImplTest {
         when(usuariAntic.getDepartament()).thenReturn("Departament");
         when(usuariAntic.getFinalitat()).thenReturn("Finalitat");
         when(usuariAntic.getNumElementsPagina()).thenReturn(20);
+        when(usuariAntic.getEmailAlternatiu()).thenReturn("alternatiu@email.com");
         when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
         when(usuariRepository.findByCodi("nou")).thenReturn(null);
         when(usuariRepository.saveAndFlush(any(Usuari.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -670,7 +672,14 @@ public class UsuariServiceImplTest {
         Long result = usuariService.updateUsuariCodi("antic", "nou");
 
         assertNotNull(result);
-        verify(usuariRepository).saveAndFlush(any(Usuari.class));
+        ArgumentCaptor<Usuari> captor = ArgumentCaptor.forClass(Usuari.class);
+        verify(usuariRepository).saveAndFlush(captor.capture());
+        Usuari usuariNou = captor.getValue();
+        assertEquals("nou", usuariNou.getCodi());
+        assertEquals("antic@email.com", usuariNou.getEmail());
+        // #378: el correu alternatiu també es copia a l'usuari nou
+        assertEquals("alternatiu@email.com", usuariNou.getEmailAlternatiu());
+        assertEquals("ca", usuariNou.getIdioma());
         verify(usuariRepository).delete(usuariAntic);
     }
 
@@ -825,13 +834,20 @@ public class UsuariServiceImplTest {
         when(usuariAntic.getDepartament()).thenReturn("Dept");
         when(usuariAntic.getFinalitat()).thenReturn("Fin");
         when(usuariAntic.getNumElementsPagina()).thenReturn(10);
+        when(usuariAntic.getEmailAlternatiu()).thenReturn("alternatiu@email.com");
         when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
         when(usuariRepository.findByCodi("nou")).thenReturn(null);
         when(usuariRepository.saveAndFlush(any(Usuari.class))).thenAnswer(inv -> inv.getArgument(0));
 
         usuariService.updateUsuariCodi("antic", "nou", "Nom Nou", "87654321B", "nou@email.com", "es");
 
-        verify(usuariRepository).saveAndFlush(any(Usuari.class));
+        ArgumentCaptor<Usuari> captor = ArgumentCaptor.forClass(Usuari.class);
+        verify(usuariRepository).saveAndFlush(captor.capture());
+        Usuari usuariNou = captor.getValue();
+        assertEquals("nou@email.com", usuariNou.getEmail());
+        // #378: el correu alternatiu també es copia a l'usuari nou
+        assertEquals("alternatiu@email.com", usuariNou.getEmailAlternatiu());
+        assertEquals("es", usuariNou.getIdioma());
         verify(historicConsultaRepository).updateCreatedByCodi("antic", "nou");
         verify(usuariRepository).delete(usuariAntic);
         verify(aclCache).clearCache();

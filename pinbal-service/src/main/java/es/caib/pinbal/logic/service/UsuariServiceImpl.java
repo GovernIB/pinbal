@@ -652,7 +652,7 @@ public class UsuariServiceImpl implements UsuariService {
 		usuariNou.updateEmail(email);
 		usuariNou.updateValorsPerDefecte(
 				idioma,
-				null,
+				usuariAntic.getEmailAlternatiu(),
 				usuariAntic.getProcedimentId(),
 				usuariAntic.getServeiCodi(),
 				usuariAntic.getEntitatId(),
@@ -671,7 +671,7 @@ public class UsuariServiceImpl implements UsuariService {
 		usuariNou.updateEmail(usuariAntic.getEmail());
 		usuariNou.updateValorsPerDefecte(
 				usuariAntic.getIdioma(),
-				null,
+				usuariAntic.getEmailAlternatiu(),
 				usuariAntic.getProcedimentId(),
 				usuariAntic.getServeiCodi(),
 				usuariAntic.getEntitatId(),
