@@ -601,6 +601,8 @@ public class UsuariServiceImpl implements UsuariService {
 		// Dividim l'update en 2, i cream indexos a la taula per les columnes de createdby i lastmodifiedby
 		registresModificats += integracioAccioRepository.updateCreatedByCodi(codiAntic, codiNou);
 		registresModificats += integracioAccioRepository.updateLastModifiedByCodi(codiAntic, codiNou);
+		// Usuari que ha fet l'acció (#373/#374)
+		registresModificats += integracioAccioRepository.updateCodiUsuari(codiAntic, codiNou);
 		log.info("> Monitor: " + (System.currentTimeMillis() - t0) + " ms");
 		//		PBL_MON_INT_PARAM
 		t0 = System.currentTimeMillis();

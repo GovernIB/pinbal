@@ -132,6 +132,11 @@ public interface IntegracioAccioRepository extends JpaRepository<IntegracioAccio
 	@Query(value = "UPDATE PBL_MON_INT SET LASTMODIFIEDBY_CODI = :codiNou WHERE LASTMODIFIEDBY_CODI = :codiAntic", nativeQuery = true)
 	int updateLastModifiedByCodi(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
 
+	/** Canvi de codi d'usuari: l'usuari que ha fet l'acció (columna Usuari del monitor d'integracions). */
+	@Modifying
+	@Query(value = "UPDATE PBL_MON_INT SET CODI_USUARI = :codiNou WHERE CODI_USUARI = :codiAntic", nativeQuery = true)
+	int updateCodiUsuari(@Param("codiAntic") String codiAntic, @Param("codiNou") String codiNou);
+
 	/**
 	 * Obtén un lot d'IDs de PBL_MON_INT anteriors a la data indicada, ordenats per ID, limitat per :batchSize.
 	 * Oracle implementation (per defecte)

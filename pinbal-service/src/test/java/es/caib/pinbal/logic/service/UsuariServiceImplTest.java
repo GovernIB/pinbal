@@ -704,6 +704,23 @@ public class UsuariServiceImplTest {
     }
 
     @Test
+    public void updateUsuariCodi_actualitzaLUsuariDelMonitorDIntegracions() {
+        // #378: PBL_MON_INT.CODI_USUARI, a més de les columnes d'auditoria
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+        when(integracioAccioRepository.updateCodiUsuari("antic", "nou")).thenReturn(3);
+
+        Long registres = usuariService.updateUsuariCodi("antic", "nou");
+
+        verify(integracioAccioRepository).updateCreatedByCodi("antic", "nou");
+        verify(integracioAccioRepository).updateLastModifiedByCodi("antic", "nou");
+        verify(integracioAccioRepository).updateCodiUsuari("antic", "nou");
+        assertEquals(3L, registres);
+    }
+
+    @Test
     public void updateUsuariCodi_traspassaElLimitDeRecobriment() {
         // #378: el límit de recobriment passa al codi nou (en una fusió, abans s'esborra el de l'antic si el nou ja en té)
         Usuari usuariAntic = mock(Usuari.class);
