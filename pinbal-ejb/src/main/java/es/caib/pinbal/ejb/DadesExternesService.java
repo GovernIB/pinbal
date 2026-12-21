@@ -4,6 +4,7 @@
 package es.caib.pinbal.ejb;
 
 import es.caib.pinbal.logic.intf.dto.IdiomaEnumDto;
+import es.caib.pinbal.plugin.SistemaExternException;
 import es.caib.pinbal.plugin.dadescomuns.Municipi;
 import es.caib.pinbal.plugin.dadescomuns.Pais;
 import es.caib.pinbal.plugin.dadescomuns.Provincia;
@@ -43,6 +44,12 @@ public class DadesExternesService extends AbstractService<es.caib.pinbal.logic.i
 	@RolesAllowed("**")
 	public List<Pais> findPaisos(IdiomaEnumDto idioma) {
 		return getDelegateService().findPaisos(idioma);
+	}
+
+	@Override
+	@RolesAllowed("**")
+	public void provarConnexio() throws SistemaExternException {
+		getDelegateService().provarConnexio();
 	}
 
 }

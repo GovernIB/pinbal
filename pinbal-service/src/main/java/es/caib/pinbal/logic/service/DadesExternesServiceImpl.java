@@ -43,9 +43,34 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 
 	static final String PROPERTY_LOG_PLUGIN_DADES_COMUNS = "es.caib.pinbal.log.plugin.DADES_COMUNS";
 
-	@Cacheable(value = "paisos", key = "#idioma")
+	// Si hi ha un error es retorna null, que no es desa a la memòria cau: la consulta següent ho torna a provar
+	@Cacheable(value = "paisos", key = "#idioma", unless = "#result == null")
 	@Override
 	public List<Pais> findPaisos(IdiomaEnumDto idioma) {
+		try {
+			return consultarPaisos(idioma);
+		} catch (Exception ex) {
+			return null;
+		}
+	}
+
+	@Override
+	public void provarConnexio() throws SistemaExternException {
+		// Diagnòstic: sense memòria cau, i l'error arriba a qui crida
+		List<Pais> paisos;
+		try {
+			paisos = consultarPaisos(IdiomaEnumDto.ES);
+		} catch (SistemaExternException ex) {
+			throw ex;
+		} catch (Exception ex) {
+			throw new SistemaExternException("Error al obtenir els països del servei de dades comunes", ex);
+		}
+		if (paisos == null || paisos.isEmpty()) {
+			throw new SistemaExternException("El servei de dades comunes no ha retornat cap país");
+		}
+	}
+
+	private List<Pais> consultarPaisos(IdiomaEnumDto idioma) throws Exception {
 		if (idioma == null) {
 			idioma = IdiomaEnumDto.CA;
 		}
@@ -75,11 +100,11 @@ public class DadesExternesServiceImpl implements DadesExternesService {
                     System.currentTimeMillis() - startTime,
                     "Error al obtenir els països del servei de dades comunes",
                     ex);
-			return null;
+			throw ex;
 		}
 	}
 
-	@Cacheable(value = "provincies", key = "#idioma")
+	@Cacheable(value = "provincies", key = "#idioma", unless = "#result == null")
 	@Override
 	public List<Provincia> findProvincies(IdiomaEnumDto idioma) {
 		if (idioma == null) {
@@ -117,7 +142,7 @@ public class DadesExternesServiceImpl implements DadesExternesService {
 	}
 
 	@Override
-	@Cacheable(value = "municipis", key = "#provinciaCodi")
+	@Cacheable(value = "municipis", key = "#provinciaCodi", unless = "#result == null")
 	public List<Municipi> findMunicipisPerProvincia(String provinciaCodi) {
         // Dades per el monitor
         String accioDescripcio = "Consulta de municipis per província";

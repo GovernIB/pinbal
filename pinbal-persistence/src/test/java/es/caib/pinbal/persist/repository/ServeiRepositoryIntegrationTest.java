@@ -17,6 +17,8 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import java.util.Arrays;
 import java.util.List;
 
@@ -38,6 +40,8 @@ public class ServeiRepositoryIntegrationTest {
 	private static final String ENTITAT_CODI = "ENT001";
 	private static final String PROCEDIMENT_CODI = "PROC001";
 
+	@PersistenceContext
+	private EntityManager entityManager;
 	@Autowired
 	private ServeiRepository serveiRepository;
 	@Autowired
@@ -125,6 +129,50 @@ public class ServeiRepositoryIntegrationTest {
 		List<ServeiBasic> serveis = serveiRepository.findServeisClientByProcedimentCodi(PROCEDIMENT_CODI);
 
 		assertServeiDeProves(serveis);
+	}
+
+	// #375: adreces que prova el diagnòstic de connexió SCSP
+	@Test
+	public void findUrlsSincronesActivesNomesRetornaElsServeisActiusINoDonatsDeBaixa() {
+		crearServei("SVINACTIU", false);
+		crearServei("SVBAIXA", true);
+		crearServei("SVSENSEURL", true);
+		crearServei("SVREPETIT", true);
+		serveiRepository.flush();
+		// urlsincrona i fechabaja són columnes de la llibreria SCSP, no modificables des de l'entitat
+		actualitzarServei(SERVEI_CODI, "https://scsp.test/servicios/A", null);
+		actualitzarServei("SVINACTIU", "https://inactiu.test/servicios", null);
+		actualitzarServei("SVBAIXA", "https://baixa.test/servicios", new java.util.Date(0));
+		actualitzarServei("SVREPETIT", "https://scsp.test/servicios/A", new java.util.Date(4102444800000L));
+		entityManager.clear();
+
+		List<String> urls = serveiRepository.findUrlsSincronesActives();
+
+		assertEquals(Arrays.asList("https://scsp.test/servicios/A"), urls);
+		Servei servei = entityManager.createQuery("select s from Servei s where s.codi = :codi", Servei.class)
+				.setParameter("codi", SERVEI_CODI)
+				.getSingleResult();
+		assertEquals("https://scsp.test/servicios/A", servei.getScspUrlSincrona());
+	}
+
+	private void crearServei(String codi, boolean actiu) {
+		Servei servei = new Servei();
+		servei.setCodi(codi);
+		servei.setDescripcio("Servei " + codi);
+		serveiRepository.save(servei);
+		ServeiConfig serveiConfig = ServeiConfig.getBuilder(
+				codi, null, null, null, null, ServeiConfig.JustificantTipus.GENERAT,
+				null, null, false, null, null, null, null, false, true, true, false, false, true).build();
+		serveiConfig.updateActiu(actiu);
+		serveiConfigRepository.save(serveiConfig);
+	}
+
+	private void actualitzarServei(String codi, String urlSincrona, java.util.Date fechaBaja) {
+		entityManager.createNativeQuery("update core_servicio set urlsincrona = ?1, fechabaja = ?2 where codcertificado = ?3")
+				.setParameter(1, urlSincrona)
+				.setParameter(2, fechaBaja, javax.persistence.TemporalType.TIMESTAMP)
+				.setParameter(3, codi)
+				.executeUpdate();
 	}
 
 	private void assertServeiDeProves(List<ServeiBasic> serveis) {

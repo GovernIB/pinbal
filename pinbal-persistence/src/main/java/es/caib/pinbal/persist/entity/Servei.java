@@ -49,6 +49,10 @@ public class Servei implements Serializable {
 	@Column(name = "caducidad")
 	private int caducitat;
 
+	// Només de lectura: la gestiona la llibreria SCSP. S'utilitza per al diagnòstic de connexió.
+	@Column(name = "urlsincrona", insertable = false, updatable = false)
+	private String scspUrlSincrona;
+
 	@Column(name = "versionesquema")
 	private String scspVersionEsquema;
 	
@@ -83,6 +87,10 @@ public class Servei implements Serializable {
 
 	public void setScspFechaAlta(Date scspFechaAlta) {
 		this.scspFechaAlta = scspFechaAlta;
+	}
+
+	public String getScspUrlSincrona() {
+		return scspUrlSincrona;
 	}
 
 	public Date getScspFechaBaja() {

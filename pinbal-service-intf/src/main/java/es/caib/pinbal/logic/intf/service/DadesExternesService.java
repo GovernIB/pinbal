@@ -5,6 +5,7 @@ package es.caib.pinbal.logic.intf.service;
 
 import es.caib.pinbal.logic.intf.dto.IdiomaEnumDto;
 import es.caib.pinbal.plugin.dadescomuns.Municipi;
+import es.caib.pinbal.plugin.SistemaExternException;
 import es.caib.pinbal.plugin.dadescomuns.Pais;
 import es.caib.pinbal.plugin.dadescomuns.Provincia;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,5 +46,13 @@ public interface DadesExternesService {
 	 * @return el llistat de països.
 	 */
 	List<Pais> findPaisos(IdiomaEnumDto idioma);
+
+	/**
+	 * Comprova la connexió amb el servei de dades comunes per al diagnòstic de la integració.
+	 * Consulta els països sense memòria cau.
+	 *
+	 * @throws SistemaExternException si el servei no respon o no retorna cap país.
+	 */
+	void provarConnexio() throws SistemaExternException;
 
 }

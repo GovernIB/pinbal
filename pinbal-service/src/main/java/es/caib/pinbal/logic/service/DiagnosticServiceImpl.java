@@ -2,23 +2,23 @@ package es.caib.pinbal.logic.service;
 
 import es.caib.pinbal.logic.helper.IntegracioHelper;
 import es.caib.pinbal.logic.helper.PluginHelper;
+import es.caib.pinbal.logic.helper.ScspConnexioHelper;
 import es.caib.pinbal.logic.intf.dto.*;
 import es.caib.pinbal.logic.intf.service.ConsultaService;
 import es.caib.pinbal.logic.intf.service.DadesExternesService;
 import es.caib.pinbal.logic.intf.service.DiagnosticService;
-import es.caib.pinbal.persist.entity.Consulta;
 import es.caib.pinbal.plugin.firmaservidor.FirmaServidorPlugin;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.springframework.stereotype.Service;
-import es.caib.pinbal.persist.repository.ConsultaRepository;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -28,7 +28,7 @@ public class DiagnosticServiceImpl implements DiagnosticService {
 	private final PluginHelper pluginHelper;
 	private final DadesExternesService dadesExternesService;
 	private final ConsultaService consultaService;
-	private final ConsultaRepository consultaRepository;
+	private final ScspConnexioHelper scspConnexioHelper;
 
 	@Override
 	public IntegracioDiagnosticDto diagnostic(String codiIntegracio, UsuariDto usuari) {
@@ -52,11 +52,17 @@ public class DiagnosticServiceImpl implements DiagnosticService {
 					break;
 
 				case IntegracioHelper.INTCODI_SERVEIS_SCSP:
-					List<Consulta> consultes = consultaRepository.findByEstatAndMultipleOrderByIdAsc(EstatTipus.Pendent, false);
-					if (consultes.isEmpty())
-						throw new Exception("No s'ha trobat cap consulta pendent");
-					consultaService.novaConsultaEstat(consultes.get(0).getId());
-					accioDescripcio = "Executant consulta del servei";
+					// Prova la connexió amb els servidors dels serveis actius sense fer cap consulta SCSP
+					List<ScspConnexioHelper.ResultatConnexio> resultats = scspConnexioHelper.provarConnexio();
+					if (resultats.isEmpty())
+						throw new Exception("No hi ha cap servei SCSP actiu amb adreça de connexió");
+					List<ScspConnexioHelper.ResultatConnexio> errors = resultats.stream()
+							.filter(r -> !r.isCorrecte())
+							.collect(Collectors.toList());
+					if (!errors.isEmpty())
+						throw new Exception("No s'ha pogut connectar amb " + errors.size() + " de " + resultats.size() +
+								" servidors SCSP: " + errors);
+					accioDescripcio = "Connexió amb " + resultats.size() + " servidors SCSP: " + resultats;
 					break;
 
 				case IntegracioHelper.INTCODI_FIRMASERV:
@@ -85,7 +91,8 @@ public class DiagnosticServiceImpl implements DiagnosticService {
 					break;
 
 				case IntegracioHelper.INTCODI_DADES_COMUNS:
-					dadesExternesService.findPaisos(IdiomaEnumDto.ES);
+					// Sense memòria cau i propagant l'error: findPaisos retorna null si falla
+					dadesExternesService.provarConnexio();
 					accioDescripcio = "Consulta de paisos";
 					break;
 

@@ -153,4 +153,13 @@ public interface ServeiRepository extends JpaRepository<Servei, Long> {
             "  and sc.actiu = true " +
             "order by sc.servei desc")
     List<Servei> findActius();
+
+    /** Adreces síncrones dels serveis SCSP actius i no donats de baixa (diagnòstic de connexió). */
+    @Query("select distinct s.scspUrlSincrona " +
+            " from Servei s, ServeiConfig sc " +
+            "where s.codi = sc.servei " +
+            "  and sc.actiu = true " +
+            "  and s.scspUrlSincrona is not null " +
+            "  and (s.scspFechaBaja is null or s.scspFechaBaja > CURRENT_TIMESTAMP)")
+    List<String> findUrlsSincronesActives();
 }
