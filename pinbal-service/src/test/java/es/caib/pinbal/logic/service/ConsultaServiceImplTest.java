@@ -43,6 +43,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -55,7 +56,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
+import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
 
@@ -201,5 +205,33 @@ public class ConsultaServiceImplTest {
 		Map<String, Integer> result = consultaService.countConsultaRecobrimentFromUser(user);
 		Assertions.assertEquals(1, result.get("minut"));
 		Assertions.assertEquals(1, result.get("dia"));
+	}
+
+	@Test
+	public void countConsultaRecobrimentFromUser_intervalsAmbInferiorAbansDeSuperior() {
+		// Amb els extrems invertits, el BETWEEN no troba cap consulta i el límit per minut no s'aplica mai
+		String user = "USERNAME";
+		Date abans = new Date();
+		consultaService.countConsultaRecobrimentFromUser(user);
+		Date despres = new Date();
+
+		ArgumentCaptor<Date> desDe = ArgumentCaptor.forClass(Date.class);
+		ArgumentCaptor<Date> finsA = ArgumentCaptor.forClass(Date.class);
+		verify(consultaRepository, times(2)).countConsultaRecobrimentFromUser(eq(user), desDe.capture(), finsA.capture());
+
+		// Minut: darrers 60 segons fins ara
+		Date minutDesDe = desDe.getAllValues().get(0);
+		Date minutFinsA = finsA.getAllValues().get(0);
+		assertTrue(minutDesDe.before(minutFinsA), "L'inici del minut ha de ser anterior al final");
+		assertEquals(60_000L, minutFinsA.getTime() - minutDesDe.getTime());
+		assertFalse(minutFinsA.before(abans), "El final del minut ha de ser ara");
+		assertFalse(minutFinsA.after(despres), "El final del minut ha de ser ara");
+
+		// Dia: des de mitjanit fins al final del dia
+		Date diaDesDe = desDe.getAllValues().get(1);
+		Date diaFinsA = finsA.getAllValues().get(1);
+		assertTrue(diaDesDe.before(diaFinsA), "L'inici del dia ha de ser anterior al final");
+		assertEquals(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant(), diaDesDe.toInstant());
+		assertTrue(diaFinsA.after(despres), "El final del dia ha de ser posterior a ara");
 	}
 }

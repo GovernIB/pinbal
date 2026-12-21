@@ -4213,8 +4213,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 		Map<String, Integer> result = new HashMap<String, Integer>();
 
 		LocalDateTime now = LocalDateTime.now();
-		LocalDateTime inicioMinuto = now;
-		LocalDateTime finMinuto = now.minusSeconds(60);
+		LocalDateTime inicioMinuto = now.minusSeconds(60);
+		LocalDateTime finMinuto = now;
 
 		Integer conteoMinuto = consultaRepository.countConsultaRecobrimentFromUser(user, toDate(inicioMinuto), toDate(finMinuto));
 		result.put("minut", conteoMinuto);
