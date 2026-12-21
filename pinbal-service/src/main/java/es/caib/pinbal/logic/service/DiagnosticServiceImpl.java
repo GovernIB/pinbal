@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -56,13 +57,15 @@ public class DiagnosticServiceImpl implements DiagnosticService {
 					List<ScspConnexioHelper.ResultatConnexio> resultats = scspConnexioHelper.provarConnexio();
 					if (resultats.isEmpty())
 						throw new Exception("No hi ha cap servei SCSP actiu amb adreça de connexió");
-					List<ScspConnexioHelper.ResultatConnexio> errors = resultats.stream()
-							.filter(r -> !r.isCorrecte())
-							.collect(Collectors.toList());
-					if (!errors.isEmpty())
-						throw new Exception("No s'ha pogut connectar amb " + errors.size() + " de " + resultats.size() +
-								" servidors SCSP: " + errors);
-					accioDescripcio = "Connexió amb " + resultats.size() + " servidors SCSP: " + resultats;
+					// Resultat per servidor, per mostrar-lo en una taula (primer els errors)
+					diagnostic.setDetalls(resultats.stream()
+							.sorted(Comparator.comparing(ScspConnexioHelper.ResultatConnexio::isCorrecte))
+							.map(r -> new IntegracioDiagnosticDetallDto(r.getServidor(), r.isCorrecte(), r.getDetall()))
+							.collect(Collectors.toList()));
+					long errors = resultats.stream().filter(r -> !r.isCorrecte()).count();
+					if (errors > 0)
+						throw new Exception("No s'ha pogut connectar amb " + errors + " de " + resultats.size() + " servidors SCSP");
+					accioDescripcio = "Connexió amb " + resultats.size() + " servidors SCSP";
 					break;
 
 				case IntegracioHelper.INTCODI_FIRMASERV:

@@ -31,6 +31,7 @@
 				$("#span-refresh-" + integracio).empty().addClass('fa-circle-o-notch');
 				$("#span-refresh-" + integracio).addClass('fa-spinner');
 				$("#integracio_" + integracio + "_info").empty();
+				$("#integracio_" + integracio + "_detalls").empty();
 				$("#span-refresh-" + integracio).removeClass("fa-check");
 				$("#span-refresh-" + integracio).removeClass("fa-times");
 				$("#span-refresh-" + integracio).removeClass("text-success");
@@ -54,9 +55,30 @@
 						    $('#integracio_' + integracio + '_info').append(t);
 							debugger;
 						}
+						if (data.detalls && data.detalls.length > 0) {
+							$('#integracio_' + integracio + '_detalls').append(taulaDetalls(data.detalls));
+						}
 			        }
 			    });
 			}
+		}
+
+		// Resultat de cada prova del diagnòstic (per exemple, un per servidor SCSP), primer els errors
+		function taulaDetalls(detalls) {
+			let taula = $('<table class="table table-condensed table-bordered" style="margin-top: 8px;">' +
+					'<thead><tr>' +
+					'<th><spring:message code="integracio.diagnostic.detall.servidor" javaScriptEscape="true"/></th>' +
+					'<th><spring:message code="integracio.diagnostic.detall.estat" javaScriptEscape="true"/></th>' +
+					'<th><spring:message code="integracio.diagnostic.detall.detall" javaScriptEscape="true"/></th>' +
+					'</tr></thead><tbody></tbody></table>');
+			detalls.forEach(function(detall) {
+				let fila = $('<tr/>').addClass(detall.correcte ? '' : 'danger');
+				fila.append($('<td/>').text(detall.element));
+				fila.append($('<td/>').append($('<span/>').addClass(detall.correcte ? 'fa fa-check text-success' : 'fa fa-times text-danger')));
+				fila.append($('<td/>').text(detall.detall));
+				taula.find('tbody').append(fila);
+			});
+			return taula;
 		}
 	</script>
 
@@ -69,7 +91,8 @@
 				<dl class="dl-horizontal">
 					<dt class="integracio" id="integracio_${integracio.codi}" data-codi="${integracio.codi}">${integracio.nom}</dt>
 					<dd><span id="span-refresh-${integracio.codi}" class="ml-2 fa fa-retweet "></span>
-						<p id="integracio_${integracio.codi}_info" style="display:inline;"></p></dd>
+						<p id="integracio_${integracio.codi}_info" style="display:inline;"></p>
+						<div id="integracio_${integracio.codi}_detalls"></div></dd>
 				</dl>
 			</c:if>
 		</c:forEach>

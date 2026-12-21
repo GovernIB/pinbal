@@ -5,6 +5,7 @@ import es.caib.pinbal.logic.helper.PluginHelper;
 import es.caib.pinbal.logic.helper.ScspConnexioHelper;
 import es.caib.pinbal.logic.helper.ScspConnexioHelper.ResultatConnexio;
 import es.caib.pinbal.logic.intf.dto.IdiomaEnumDto;
+import es.caib.pinbal.logic.intf.dto.IntegracioDiagnosticDetallDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioDiagnosticDto;
 import es.caib.pinbal.logic.intf.service.ConsultaService;
 import es.caib.pinbal.logic.intf.service.DadesExternesService;
@@ -18,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -70,6 +72,8 @@ public class DiagnosticServiceImplTest {
 
         assertTrue(diagnostic.isCorrecte());
         assertTrue(diagnostic.getProva().contains("2 servidors SCSP"));
+        assertEquals(2, diagnostic.getDetalls().size());
+        assertTrue(diagnostic.getDetalls().stream().allMatch(IntegracioDiagnosticDetallDto::isCorrecte));
         verifyNoInteractions(consultaService);
     }
 
@@ -83,8 +87,14 @@ public class DiagnosticServiceImplTest {
 
         assertFalse(diagnostic.isCorrecte());
         assertTrue(diagnostic.getErrMsg().contains("1 de 2"));
-        assertTrue(diagnostic.getErrMsg().contains("https://b:443"));
-        assertFalse(diagnostic.getErrMsg().contains("https://a:443"));
+        // El detall de cada servidor va a la taula, primer els errors
+        assertEquals(2, diagnostic.getDetalls().size());
+        IntegracioDiagnosticDetallDto error = diagnostic.getDetalls().get(0);
+        assertEquals("https://b:443", error.getElement());
+        assertFalse(error.isCorrecte());
+        assertEquals("ConnectException: Connection refused", error.getDetall());
+        assertEquals("https://a:443", diagnostic.getDetalls().get(1).getElement());
+        assertTrue(diagnostic.getDetalls().get(1).isCorrecte());
     }
 
     @Test
