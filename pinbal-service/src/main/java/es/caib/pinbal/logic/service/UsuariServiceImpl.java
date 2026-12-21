@@ -27,6 +27,7 @@ import es.caib.pinbal.persist.repository.EntitatServeiRepository;
 import es.caib.pinbal.persist.repository.EntitatUsuariRepository;
 import es.caib.pinbal.persist.repository.HistoricConsultaRepository;
 import es.caib.pinbal.persist.repository.IntegracioAccioParamRepository;
+import es.caib.pinbal.persist.repository.LimitConsultaRecobrimentRepository;
 import es.caib.pinbal.persist.repository.IntegracioAccioRepository;
 import es.caib.pinbal.persist.repository.OrganGestorRepository;
 import es.caib.pinbal.persist.repository.ProcedimentRepository;
@@ -79,6 +80,7 @@ public class UsuariServiceImpl implements UsuariService {
     private final HistoricConsultaRepository historicConsultaRepository;
     private final IntegracioAccioRepository integracioAccioRepository;
     private final IntegracioAccioParamRepository integracioAccioParamRepository;
+    private final LimitConsultaRecobrimentRepository limitConsultaRecobrimentRepository;
     private final LlistatConsultaRepository llistatConsultaRepository;
     private final LlistatHistoricConsultaRepository llistatHistoricConsultaRepository;
     private final OrganGestorRepository organGestorRepository;
@@ -504,6 +506,11 @@ public class UsuariServiceImpl implements UsuariService {
 		registresModificats += mergeEntitatsUsuari(codiAntic, codiNou);
 		registresModificats += entitatUsuariRepository.updateUsuariCodi(codiAntic, codiNou);
 		log.info("> Entitat-Usuari: " + (System.currentTimeMillis() - t0) + " ms");
+		//		PBL_LIMIT_CONSULTA_RECOBRIMENT.USUARI_CODI (en una fusió es manté el límit de l'usuari nou)
+		t0 = System.currentTimeMillis();
+		registresModificats += limitConsultaRecobrimentRepository.deleteUsuariCodiSiDuplicat(codiAntic, codiNou);
+		registresModificats += limitConsultaRecobrimentRepository.updateUsuariCodi(codiAntic, codiNou);
+		log.info("> Límit recobriment: " + (System.currentTimeMillis() - t0) + " ms");
 
 		return registresModificats;
 	}

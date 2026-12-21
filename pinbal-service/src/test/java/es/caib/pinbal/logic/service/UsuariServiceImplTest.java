@@ -26,6 +26,7 @@ import es.caib.pinbal.persist.repository.EntitatServeiRepository;
 import es.caib.pinbal.persist.repository.EntitatUsuariRepository;
 import es.caib.pinbal.persist.repository.HistoricConsultaRepository;
 import es.caib.pinbal.persist.repository.IntegracioAccioParamRepository;
+import es.caib.pinbal.persist.repository.LimitConsultaRecobrimentRepository;
 import es.caib.pinbal.persist.repository.IntegracioAccioRepository;
 import es.caib.pinbal.persist.repository.OrganGestorRepository;
 import es.caib.pinbal.persist.repository.ProcedimentRepository;
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -86,6 +88,7 @@ public class UsuariServiceImplTest {
     @Mock private HistoricConsultaRepository historicConsultaRepository;
     @Mock private IntegracioAccioRepository integracioAccioRepository;
     @Mock private IntegracioAccioParamRepository integracioAccioParamRepository;
+    @Mock private LimitConsultaRecobrimentRepository limitConsultaRecobrimentRepository;
     @Mock private LlistatConsultaRepository llistatConsultaRepository;
     @Mock private LlistatHistoricConsultaRepository llistatHistoricConsultaRepository;
     @Mock private OrganGestorRepository organGestorRepository;
@@ -698,6 +701,24 @@ public class UsuariServiceImplTest {
         verify(consultaRepository).updateCreatedByCodi("antic", "nou");
         verify(entitatUsuariRepository).updateUsuariCodi("antic", "nou");
         verify(usuariRepository).delete(usuariAntic);
+    }
+
+    @Test
+    public void updateUsuariCodi_traspassaElLimitDeRecobriment() {
+        // #378: el límit de recobriment passa al codi nou (en una fusió, abans s'esborra el de l'antic si el nou ja en té)
+        Usuari usuariAntic = mock(Usuari.class);
+        when(usuariAntic.getCodi()).thenReturn("antic");
+        when(usuariRepository.findByCodi("antic")).thenReturn(usuariAntic);
+        when(usuariRepository.findByCodi("nou")).thenReturn(mock(Usuari.class));
+        when(limitConsultaRecobrimentRepository.deleteUsuariCodiSiDuplicat("antic", "nou")).thenReturn(0);
+        when(limitConsultaRecobrimentRepository.updateUsuariCodi("antic", "nou")).thenReturn(1);
+
+        Long registres = usuariService.updateUsuariCodi("antic", "nou");
+
+        InOrder ordre = inOrder(limitConsultaRecobrimentRepository);
+        ordre.verify(limitConsultaRecobrimentRepository).deleteUsuariCodiSiDuplicat("antic", "nou");
+        ordre.verify(limitConsultaRecobrimentRepository).updateUsuariCodi("antic", "nou");
+        assertEquals(1L, registres);
     }
 
     @Test
