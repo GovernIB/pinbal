@@ -27,11 +27,16 @@ public class LoggerPlugin {
 		}
 	}
 
+	/**
+	 * Escriu a nivell INFO, igual que {@link #info(String)}: el que decideix si es mostra és la propietat
+	 * es.caib.pinbal.log.plugin.*, no el nivell del logger. Amb log.debug, activar la propietat no tenia
+	 * cap efecte si el servidor no tenia el logger del plugin a DEBUG.
+	 */
 	public void debug(String msg) {
 
 		try {
 			if (mostrarLogs) {
-				log.debug(msg);
+				log.info(msg);
 			}
 		} catch (Exception ex) {
 			log.error("Error creant el log ", ex);
