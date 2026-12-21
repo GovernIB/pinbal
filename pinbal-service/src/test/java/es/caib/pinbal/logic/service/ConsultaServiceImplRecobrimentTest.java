@@ -312,7 +312,7 @@ public class ConsultaServiceImplRecobrimentTest {
 		assertNull(resposta.getRespostaEstadoCodigo());
 		verify(consultaRepository).save(any(Consulta.class));
 		verify(consultaHelper).propagaCreacioConsulta(any(Consulta.class));
-		verify(integracioHelper).addAccioOk(eq("PET-1"), anyString(), anyString(), anyMap(), any(), anyLong());
+		verify(integracioHelper).addAccioOk(eq("PET-1"), anyString(), anyString(), anyMap(), any(), anyLong(), nullable(String.class));
 	}
 
 	@Test
@@ -335,7 +335,7 @@ public class ConsultaServiceImplRecobrimentTest {
 
 		assertEquals("0227", resposta.getRespostaEstadoCodigo());
 		assertEquals("Error de comunicació", resposta.getRespostaEstadoError());
-		verify(integracioHelper).addAccioError(eq("PET-2"), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), isNull());
+		verify(integracioHelper).addAccioError(eq("PET-2"), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), isNull(), nullable(String.class));
 	}
 
 	@Test
@@ -446,7 +446,7 @@ public class ConsultaServiceImplRecobrimentTest {
 
 		assertNotNull(resposta);
 		verify(consultaRepository).save(any(Consulta.class));
-		verify(integracioHelper).addAccioOk(eq("PET-5"), anyString(), anyString(), anyMap(), any(), anyLong());
+		verify(integracioHelper).addAccioOk(eq("PET-5"), anyString(), anyString(), anyMap(), any(), anyLong(), nullable(String.class));
 	}
 
 	// ---------- novaConsultaRecobrimentEnviament ----------
@@ -481,7 +481,7 @@ public class ConsultaServiceImplRecobrimentTest {
 
 		assertEquals(EstatTipus.Processant, consulta.getEstat());
 		verify(consultaHelper).propagaCanviConsulta(consulta);
-		verify(integracioHelper).addAccioOk(anyString(), anyString(), anyString(), anyMap(), any(), anyLong());
+		verify(integracioHelper).addAccioOk(anyString(), anyString(), anyString(), anyMap(), any(), anyLong(), nullable(String.class));
 	}
 
 	@Test
@@ -498,7 +498,7 @@ public class ConsultaServiceImplRecobrimentTest {
 
 		consultaService.novaConsultaRecobrimentEnviament(7L, solicitud);
 
-		verify(integracioHelper).addAccioError(anyString(), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), isNull());
+		verify(integracioHelper).addAccioError(anyString(), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), isNull(), nullable(String.class));
 	}
 
 	@Test
@@ -556,7 +556,7 @@ public class ConsultaServiceImplRecobrimentTest {
 		assertNull(resposta.getRespostaEstadoCodigo());
 		verify(peticioScspHelper).updateEstatConsulta(eq(consulta), eq(resultat), anyMap());
 		verify(consultaHelper).propagaCanviConsulta(consulta);
-		verify(integracioHelper).addAccioOk(eq("PET-10"), anyString(), anyString(), anyMap(), any(), anyLong());
+		verify(integracioHelper).addAccioOk(eq("PET-10"), anyString(), anyString(), anyMap(), any(), anyLong(), nullable(String.class));
 	}
 
 	@Test
@@ -602,7 +602,7 @@ public class ConsultaServiceImplRecobrimentTest {
 		when(scspHelper.recuperarResultatEnviamentPeticio("PET-13")).thenThrow(new RuntimeException("comunicació perduda"));
 
 		assertThrows(ConsultaScspEstatException.class, () -> consultaService.novaConsultaRecobrimentEstat(13L));
-		verify(integracioHelper).addAccioError(eq("PET-13"), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), any(Throwable.class));
+		verify(integracioHelper).addAccioError(eq("PET-13"), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), any(Throwable.class), nullable(String.class));
 	}
 
 	// ---------- novaConsultaRecobrimentMultiple ----------
@@ -743,7 +743,7 @@ public class ConsultaServiceImplRecobrimentTest {
 
 		assertEquals("0242", resposta.getRespostaEstadoCodigo());
 		assertEquals("Error de generació", resposta.getRespostaEstadoError());
-		verify(integracioHelper).addAccioError(eq("PET-M3"), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), isNull());
+		verify(integracioHelper).addAccioError(eq("PET-M3"), anyString(), anyString(), anyMap(), any(), anyLong(), anyString(), isNull(), nullable(String.class));
 	}
 
 	@Test

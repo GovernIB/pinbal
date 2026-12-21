@@ -156,4 +156,64 @@ public class IntegracioHelperTest {
                 "error",
                 null));
     }
+
+    // #373/#374: usuari i entitat de l'acció
+
+    @org.junit.jupiter.api.AfterEach
+    public void netejaSeguretat() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    private IntegracioAccioDto accioCreada() {
+        ArgumentCaptor<IntegracioAccioDto> captor = ArgumentCaptor.forClass(IntegracioAccioDto.class);
+        verify(integracioAccioService).create(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    public void addAccioOk_ambUsuariIEntitat_lesRegistra() {
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("usuari1", "N/A"));
+
+        integracioHelper.addAccioOk("PET001", IntegracioHelper.INTCODI_SERVEIS_SCSP, "Desc", new HashMap<>(),
+                IntegracioAccioTipusEnumDto.ENVIAMENT, 10L, "ENT1");
+
+        IntegracioAccioDto accio = accioCreada();
+        assertEquals("usuari1", accio.getCodiUsuari());
+        assertEquals("ENT1", accio.getCodiEntitat());
+    }
+
+    @Test
+    public void addAccioError_ambEntitat_laRegistra() {
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("usuari1", "N/A"));
+
+        integracioHelper.addAccioError("PET001", IntegracioHelper.INTCODI_SERVEIS_SCSP, "Desc", new HashMap<>(),
+                IntegracioAccioTipusEnumDto.ENVIAMENT, 10L, "error", null, "ENT1");
+
+        IntegracioAccioDto accio = accioCreada();
+        assertEquals("usuari1", accio.getCodiUsuari());
+        assertEquals("ENT1", accio.getCodiEntitat());
+    }
+
+    @Test
+    public void addAccio_senseUsuariAutenticat_registraSistemaISenseEntitat() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+
+        integracioHelper.addAccioOk(IntegracioHelper.INTCODI_USUARIS, "Desc", new HashMap<>(),
+                IntegracioAccioTipusEnumDto.ENVIAMENT, 10L);
+
+        IntegracioAccioDto accio = accioCreada();
+        assertEquals(IntegracioHelper.USUARI_SISTEMA, accio.getCodiUsuari());
+        assertNull(accio.getCodiEntitat());
+    }
+
+    @Test
+    public void codiEntitat_retornaElCodiONull() {
+        es.caib.pinbal.persist.entity.Entitat entitat = mock(es.caib.pinbal.persist.entity.Entitat.class);
+        when(entitat.getCodi()).thenReturn("ENT1");
+
+        assertEquals("ENT1", IntegracioHelper.codiEntitat(entitat));
+        assertNull(IntegracioHelper.codiEntitat(null));
+    }
 }

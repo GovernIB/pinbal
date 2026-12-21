@@ -185,7 +185,7 @@ public class ConsultaServiceImplNovaConsultaTest {
 
         assertSame(dtoResultat, resposta);
         verify(consultaHelper).propagaCreacioConsulta(any(Consulta.class));
-        verify(integracioHelper).addAccioOk(eq("PET001"), any(), any(), any(), any(), anyLong());
+        verify(integracioHelper).addAccioOk(eq("PET001"), any(), any(), any(), any(), anyLong(), nullable(String.class));
     }
 
     @Test
@@ -229,7 +229,7 @@ public class ConsultaServiceImplNovaConsultaTest {
 
         assertEquals("ERROR", resposta.getRespostaEstadoCodigo());
         assertEquals("Error de comunicació amb SCSP", resposta.getRespostaEstadoError());
-        verify(integracioHelper).addAccioError(eq("PET003"), any(), any(), any(), any(), anyLong(), any(), any());
+        verify(integracioHelper).addAccioError(eq("PET003"), any(), any(), any(), any(), anyLong(), any(), any(), nullable(String.class));
     }
 
     @Test
@@ -292,7 +292,7 @@ public class ConsultaServiceImplNovaConsultaTest {
 
         assertSame(dtoResultat, resposta);
         verify(consultaHelper).propagaCreacioConsulta(any(Consulta.class));
-        verify(integracioHelper).addAccioOk(eq("PET005"), any(), any(), any(), any(), anyLong());
+        verify(integracioHelper).addAccioOk(eq("PET005"), any(), any(), any(), any(), anyLong(), nullable(String.class));
     }
 
     // ===================== novaConsultaEnviament =====================
@@ -340,7 +340,7 @@ public class ConsultaServiceImplNovaConsultaTest {
         consultaService.novaConsultaEnviament(102L, consulta);
 
         verify(consultaHelper).propagaCanviConsulta(existent);
-        verify(integracioHelper).addAccioOk(eq("PET008"), any(), any(), any(), any(), anyLong());
+        verify(integracioHelper).addAccioOk(eq("PET008"), any(), any(), any(), any(), anyLong(), nullable(String.class));
     }
 
     @Test
@@ -383,7 +383,7 @@ public class ConsultaServiceImplNovaConsultaTest {
 
         consultaService.novaConsultaEnviament(104L, consulta);
 
-        verify(integracioHelper).addAccioError(eq("PET010"), any(), any(), any(), any(), anyLong(), any(), any());
+        verify(integracioHelper).addAccioError(eq("PET010"), any(), any(), any(), any(), anyLong(), any(), any(), nullable(String.class));
     }
 
     // ===================== novaConsultaEstat =====================
@@ -411,7 +411,7 @@ public class ConsultaServiceImplNovaConsultaTest {
 
         assertSame(dtoResultat, resposta);
         verify(scspHelper, times(0)).recuperarResultatEnviamentPeticio(any());
-        verify(integracioHelper).addAccioOk(eq("PET011"), any(), any(), any(), any(), anyLong());
+        verify(integracioHelper).addAccioOk(eq("PET011"), any(), any(), any(), any(), anyLong(), nullable(String.class));
     }
 
     @Test
@@ -450,7 +450,7 @@ public class ConsultaServiceImplNovaConsultaTest {
 
         assertThrows(ConsultaScspEstatException.class, () -> consultaService.novaConsultaEstat(203L));
 
-        verify(integracioHelper).addAccioError(eq("PET013"), any(), any(), any(), any(), anyLong(), any(), any());
+        verify(integracioHelper).addAccioError(eq("PET013"), any(), any(), any(), any(), anyLong(), any(), any(), nullable(String.class));
     }
 
     // ===================== novaConsultaMultiple =====================

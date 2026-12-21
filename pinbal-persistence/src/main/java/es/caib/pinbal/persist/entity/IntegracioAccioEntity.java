@@ -124,6 +124,14 @@ public class IntegracioAccioEntity extends PinbalAuditable<Long> {
 	        built.excepcioMessage = StringUtils.abbreviate(excepcioMessage, 960);
 	        built.excepcioStacktrace = StringUtils.abbreviate(excepcioStacktrace, 1920);
 		}
+		public Builder codiUsuari(String codiUsuari) {
+			built.codiUsuari = StringUtils.abbreviate(codiUsuari, 64);
+			return this;
+		}
+		public Builder codiEntitat(String codiEntitat) {
+			built.codiEntitat = StringUtils.abbreviate(codiEntitat, 64);
+			return this;
+		}
 		public IntegracioAccioEntity build() {
 			return built;
 		}

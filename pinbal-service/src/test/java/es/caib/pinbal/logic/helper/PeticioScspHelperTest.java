@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -281,6 +282,8 @@ public class PeticioScspHelperTest {
     @Test
     public void enviarPeticioScspPendent_ambExit_actualitzaEstatIRegistraAccioOk() throws Exception {
         ConsultaFixture f = crearConsultaFixture("SVPEND");
+        f.entitat.setCodi("ENT1");
+        when(f.consulta.getEntitat()).thenReturn(f.entitat);
         when(f.consulta.getId()).thenReturn(5L);
         when(consultaRepository.getOne(5L)).thenReturn(f.consulta);
         when(serveiConfigRepository.findByServei("SVPEND")).thenReturn(new ServeiConfig());
@@ -299,7 +302,8 @@ public class PeticioScspHelperTest {
         verify(f.consulta).updateEstat(EstatTipus.Processant);
         verify(f.consulta).updateEstat(EstatTipus.Pendent);
         verify(f.consulta).updateScspSolicitudId("SOLX");
-        verify(integracioHelper).addAccioOk(anyString(), anyString(), anyString(), anyMap(), any(IntegracioAccioTipusEnumDto.class), anyLong());
+        // #373/#374: l'acció del monitor d'integracions porta el codi de l'entitat de la consulta
+        verify(integracioHelper).addAccioOk(anyString(), anyString(), anyString(), anyMap(), any(IntegracioAccioTipusEnumDto.class), anyLong(), eq("ENT1"));
         verify(consultaHelper, atLeastOnce()).propagaCanviConsulta(f.consulta);
     }
 
@@ -318,7 +322,7 @@ public class PeticioScspHelperTest {
 
         verify(f.consulta).updateEstatError(anyString());
         verify(integracioHelper).addAccioError(
-                anyString(), anyString(), anyString(), anyMap(), any(IntegracioAccioTipusEnumDto.class), anyLong(), anyString(), any(ConsultaScspGeneracioException.class));
+                anyString(), anyString(), anyString(), anyMap(), any(IntegracioAccioTipusEnumDto.class), anyLong(), anyString(), any(ConsultaScspGeneracioException.class), nullable(String.class));
         verifyNoInteractions(scspHelper);
     }
 
@@ -338,7 +342,7 @@ public class PeticioScspHelperTest {
 
         verify(f.consulta).updateEstatError(anyString());
         verify(integracioHelper).addAccioError(
-                anyString(), anyString(), anyString(), anyMap(), any(IntegracioAccioTipusEnumDto.class), anyLong(), anyString(), any(ConsultaScspComunicacioException.class));
+                anyString(), anyString(), anyString(), anyMap(), any(IntegracioAccioTipusEnumDto.class), anyLong(), anyString(), any(ConsultaScspComunicacioException.class), nullable(String.class));
     }
 
     // ------------------------------------------------------------------

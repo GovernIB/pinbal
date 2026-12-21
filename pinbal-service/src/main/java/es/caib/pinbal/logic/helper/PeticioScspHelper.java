@@ -202,7 +202,8 @@ public class PeticioScspHelper {
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
 						System.currentTimeMillis() - t0,
 						"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-						(Throwable)null);
+						(Throwable)null,
+						IntegracioHelper.codiEntitat(consulta.getEntitat()));
 			} else {
 				integracioHelper.addAccioOk(
 						consulta.getScspPeticionId(),
@@ -210,7 +211,8 @@ public class PeticioScspHelper {
 						accioDescripcio,
 						accioParams,
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
-						System.currentTimeMillis() - t0);
+						System.currentTimeMillis() - t0,
+						IntegracioHelper.codiEntitat(consulta.getEntitat()));
 			}
 
 		} catch (ConsultaScspGeneracioException | ConsultaScspComunicacioException ex) {
@@ -228,7 +230,8 @@ public class PeticioScspHelper {
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0,
 					error,
-					ex);
+					ex,
+					IntegracioHelper.codiEntitat(consulta.getEntitat()));
 		}
 		consultaHelper.propagaCanviConsulta(consulta);
 	}

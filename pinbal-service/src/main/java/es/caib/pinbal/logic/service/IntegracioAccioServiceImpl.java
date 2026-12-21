@@ -75,7 +75,10 @@ public class IntegracioAccioServiceImpl implements IntegracioAccioService {
 						integracioAccio.getEstat(),
 						integracioAccio.getErrorDescripcio(),
 						integracioAccio.getExcepcioMessage(),
-						integracioAccio.getExcepcioStacktrace()).build());
+						integracioAccio.getExcepcioStacktrace())
+						.codiUsuari(integracioAccio.getCodiUsuari())
+						.codiEntitat(integracioAccio.getCodiEntitat())
+						.build());
 		for (IntegracioAccioParamDto paramDto : integracioAccio.getParametres()) {
 			IntegracioAccioParamEntity paramEntity = IntegracioAccioParamEntity.getBuilder(
 							entity,

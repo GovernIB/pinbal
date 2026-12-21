@@ -9,10 +9,14 @@ import es.caib.pinbal.logic.intf.dto.IntegracioAccioParamDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioAccioTipusEnumDto;
 import es.caib.pinbal.logic.intf.dto.IntegracioDto;
 import es.caib.pinbal.logic.intf.service.IntegracioAccioService;
+import es.caib.pinbal.persist.entity.Entitat;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -32,6 +36,7 @@ public class IntegracioHelper {
 	private final UsuariHelper usuariHelper;
 
 	public static final int DEFAULT_MAX_ACCIONS = 20;
+	public static final String USUARI_SISTEMA = "SISTEMA";
 
 
 	public static final String INTCODI_ARXIU = "ARXIU";
@@ -61,7 +66,6 @@ public class IntegracioHelper {
 		addAccioOk("--", integracioCodi, descripcio, parametres, tipus, tempsResposta);
 	}
 
-	// Adaptat per BBDD
 	public void addAccioOk(
 			String idPeticio,
 			String integracioCodi,
@@ -69,9 +73,23 @@ public class IntegracioHelper {
 			Map<String, String> parametres,
 			IntegracioAccioTipusEnumDto tipus,
 			long tempsResposta) {
+		addAccioOk(idPeticio, integracioCodi, descripcio, parametres, tipus, tempsResposta, null);
+	}
+
+	// Adaptat per BBDD
+	public void addAccioOk(
+			String idPeticio,
+			String integracioCodi,
+			String descripcio,
+			Map<String, String> parametres,
+			IntegracioAccioTipusEnumDto tipus,
+			long tempsResposta,
+			String codiEntitat) {
 
 		IntegracioAccioDto accio = new IntegracioAccioDto();
 		accio.setIdPeticio(idPeticio);
+		accio.setCodiUsuari(getCodiUsuariActual());
+		accio.setCodiEntitat(codiEntitat);
 
 //		accio.setIntegracio(novaIntegracio(integracioCodi));
 		accio.setCodi(integracioCodi);
@@ -134,7 +152,6 @@ public class IntegracioHelper {
 				null);
 	}
 
-//	Adaptat per BBDD
 	public void addAccioError(
 			String idPeticio,
 			String integracioCodi,
@@ -144,9 +161,25 @@ public class IntegracioHelper {
 			long tempsResposta,
 			String errorDescripcio,
 			Throwable throwable) {
+		addAccioError(idPeticio, integracioCodi, descripcio, parametres, tipus, tempsResposta, errorDescripcio, throwable, null);
+	}
+
+//	Adaptat per BBDD
+	public void addAccioError(
+			String idPeticio,
+			String integracioCodi,
+			String descripcio,
+			Map<String, String> parametres,
+			IntegracioAccioTipusEnumDto tipus,
+			long tempsResposta,
+			String errorDescripcio,
+			Throwable throwable,
+			String codiEntitat) {
 
 		IntegracioAccioDto accio = new IntegracioAccioDto();
 		accio.setIdPeticio(idPeticio != null ? idPeticio : "--");
+		accio.setCodiUsuari(getCodiUsuariActual());
+		accio.setCodiEntitat(codiEntitat);
 
 //		accio.setIntegracio(novaIntegracio(integracioCodi));
 		accio.setCodi(integracioCodi);
@@ -172,6 +205,24 @@ public class IntegracioHelper {
 		} catch (Exception e) {
 			logger.error("Error guardant accio ERROR al monitor d'integració ({})", integracioCodi, e);
 		}
+	}
+
+	/** Codi de l'entitat per registrar-lo a l'acció del monitor d'integracions. */
+	public static String codiEntitat(Entitat entitat) {
+		return entitat != null ? entitat.getCodi() : null;
+	}
+
+	/**
+	 * Usuari que fa l'acció. Sense usuari autenticat (tasques programades) o amb un usuari anònim
+	 * es registra com a {@link #USUARI_SISTEMA}.
+	 */
+	static String getCodiUsuariActual() {
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication == null || authentication instanceof AnonymousAuthenticationToken
+				|| authentication.getName() == null || authentication.getName().trim().isEmpty()) {
+			return USUARI_SISTEMA;
+		}
+		return authentication.getName();
 	}
 
 	private String trimToMaxLength (String input, int maxLength){

@@ -58,6 +58,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -204,7 +205,7 @@ public class JustificantHelperTopUpTest {
 
         assertTrue(result.getContingut().length > 0);
         verify(integracioHelper).addAccioOk(eq("PET-1"), anyString(), anyString(), Mockito.<Map<String, String>>any(),
-                Mockito.eq(es.caib.pinbal.logic.intf.dto.IntegracioAccioTipusEnumDto.ENVIAMENT), anyLong());
+                Mockito.eq(es.caib.pinbal.logic.intf.dto.IntegracioAccioTipusEnumDto.ENVIAMENT), anyLong(), nullable(String.class));
         verify(conversioTipusDocumentHelper, never()).convertir(any(), any(), any(), any());
     }
 
@@ -279,7 +280,7 @@ public class JustificantHelperTopUpTest {
         assertThrows(ScspException.class, () -> justificantHelper.generar(consulta, scspHelper));
 
         verify(integracioHelper).addAccioError(eq("PET-5"), anyString(), anyString(), Mockito.<Map<String, String>>any(),
-                Mockito.eq(es.caib.pinbal.logic.intf.dto.IntegracioAccioTipusEnumDto.ENVIAMENT), anyLong(), anyString(), eq(scspException));
+                Mockito.eq(es.caib.pinbal.logic.intf.dto.IntegracioAccioTipusEnumDto.ENVIAMENT), anyLong(), anyString(), eq(scspException), nullable(String.class));
     }
 
     // ------------------------------------------------------------------

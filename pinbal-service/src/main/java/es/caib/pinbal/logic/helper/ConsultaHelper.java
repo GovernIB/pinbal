@@ -184,7 +184,8 @@ public class ConsultaHelper {
                 IntegracioAccioTipusEnumDto.ENVIAMENT,
                 temps,
                 error,
-                ex);
+                ex,
+                IntegracioHelper.codiEntitat(consulta.getEntitat()));
         propagaCanviConsulta(consulta);
     }
 }

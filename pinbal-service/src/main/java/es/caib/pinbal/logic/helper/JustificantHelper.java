@@ -559,7 +559,8 @@ public class JustificantHelper implements MessageSourceAware {
 					accioDescripcio,
 					accioParams,
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
-					System.currentTimeMillis() - t0);
+					System.currentTimeMillis() - t0,
+					IntegracioHelper.codiEntitat(procedimentServei.getProcediment().getEntitat()));
 
 		} catch (Exception ex) {
 
@@ -574,7 +575,8 @@ public class JustificantHelper implements MessageSourceAware {
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0,
 					errorDescripcio,
-					ex);
+					ex,
+					IntegracioHelper.codiEntitat(procedimentServei.getProcediment().getEntitat()));
 
 			throw ex;
 		}

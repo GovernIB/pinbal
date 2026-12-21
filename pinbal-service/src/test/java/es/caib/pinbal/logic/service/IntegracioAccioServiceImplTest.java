@@ -75,6 +75,23 @@ public class IntegracioAccioServiceImplTest {
     }
 
     @Test
+    public void create_guardaUsuariIEntitat() {
+        // #373/#374: abans no s'assignaven i les columnes Usuari i Entitat sortien buides
+        IntegracioAccioDto dto = buildAccioDto();
+        dto.setCodiUsuari("usuari1");
+        dto.setCodiEntitat("ENT1");
+        when(integracioAccioRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(dtoMappingHelper.convertir(any(), eq(IntegracioAccioDto.class))).thenReturn(new IntegracioAccioDto());
+
+        integracioAccioService.create(dto);
+
+        org.mockito.ArgumentCaptor<IntegracioAccioEntity> captor = org.mockito.ArgumentCaptor.forClass(IntegracioAccioEntity.class);
+        verify(integracioAccioRepository).save(captor.capture());
+        assertEquals("usuari1", captor.getValue().getCodiUsuari());
+        assertEquals("ENT1", captor.getValue().getCodiEntitat());
+    }
+
+    @Test
     public void create_ambParametres_guardaParametres() {
         IntegracioAccioDto dto = buildAccioDto();
         IntegracioAccioParamDto param = new IntegracioAccioParamDto();

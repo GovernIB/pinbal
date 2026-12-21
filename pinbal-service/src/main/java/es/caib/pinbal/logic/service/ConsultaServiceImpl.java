@@ -368,7 +368,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 							IntegracioAccioTipusEnumDto.ENVIAMENT,
 							System.currentTimeMillis() - t0,
 							"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-							(Throwable)null);
+							(Throwable)null,
+							IntegracioHelper.codiEntitat(entitat));
 				} else {
 					integracioHelper.addAccioOk(
 							idPeticion,
@@ -376,7 +377,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 							accioDescripcio,
 							accioParams,
 							IntegracioAccioTipusEnumDto.ENVIAMENT,
-							System.currentTimeMillis() - t0);
+							System.currentTimeMillis() - t0,
+							IntegracioHelper.codiEntitat(entitat));
 				}
 			}
 			Consulta saved = consultaRepository.save(conslt);
@@ -440,7 +442,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				accioDescripcio,
 				accioParams,
 				IntegracioAccioTipusEnumDto.ENVIAMENT,
-				System.currentTimeMillis() - t0);
+				System.currentTimeMillis() - t0,
+				IntegracioHelper.codiEntitat(procediment.getEntitat()));
 		String titularDocumentTipus = null;
 		if (consulta.getTitularDocumentTipus() != null)
 			titularDocumentTipus = consulta.getTitularDocumentTipus().toString();
@@ -526,7 +529,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 							IntegracioAccioTipusEnumDto.ENVIAMENT,
 							System.currentTimeMillis() - t0,
 							"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-							(Throwable)null);
+							(Throwable)null,
+							IntegracioHelper.codiEntitat(conslt.getEntitat()));
 				} else {
 					integracioHelper.addAccioOk(
 							conslt.getScspPeticionId(),
@@ -534,7 +538,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 							accioDescripcio,
 							accioParams,
 							IntegracioAccioTipusEnumDto.ENVIAMENT,
-							System.currentTimeMillis() - t0);
+							System.currentTimeMillis() - t0,
+							IntegracioHelper.codiEntitat(conslt.getEntitat()));
 				}
 			}
 		} catch (ConsultaScspException ex) {
@@ -594,7 +599,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					accioDescripcio,
 					accioParams,
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
-					System.currentTimeMillis() - t0);
+					System.currentTimeMillis() - t0,
+					IntegracioHelper.codiEntitat(consulta.getEntitat()));
 			return dtoMappingHelper.getMapperFacade().map(
 					consulta,
 					ConsultaDto.class);
@@ -609,7 +615,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0,
 					errorDescripcio,
-					ex);
+					ex,
+					IntegracioHelper.codiEntitat(consulta.getEntitat()));
 			throw new ConsultaScspEstatException(consulta.getScspPeticionId(), ex);
 		}
 	}
@@ -693,7 +700,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
 						System.currentTimeMillis() - t0,
 						"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-						(Throwable)null);
+						(Throwable)null,
+						IntegracioHelper.codiEntitat(procedimentServei.getProcediment().getEntitat()));
 			} else {
 				integracioHelper.addAccioOk(
 						idPeticion,
@@ -701,7 +709,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						accioDescripcio,
 						accioParams,
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
-						System.currentTimeMillis() - t0);
+						System.currentTimeMillis() - t0,
+						IntegracioHelper.codiEntitat(procedimentServei.getProcediment().getEntitat()));
 			}
 			Consulta saved = consultaRepository.save(conslt);
 			consultaHelper.propagaCreacioConsulta(saved);
@@ -873,7 +882,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
 						System.currentTimeMillis() - t0,
 						"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-						(Throwable)null);
+						(Throwable)null,
+						IntegracioHelper.codiEntitat(entitat));
 			} else {
 				integracioHelper.addAccioOk(
 						idPeticion,
@@ -881,7 +891,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						accioDescripcio,
 						accioParams,
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
-						System.currentTimeMillis() - t0);
+						System.currentTimeMillis() - t0,
+						IntegracioHelper.codiEntitat(entitat));
 			}
 			Consulta saved = consultaRepository.save(conslt);
 			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC.name(), serveiCodi);
@@ -1001,7 +1012,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 				accioDescripcio,
 				accioParams,
 				IntegracioAccioTipusEnumDto.ENVIAMENT,
-				System.currentTimeMillis() - t0);
+				System.currentTimeMillis() - t0,
+				IntegracioHelper.codiEntitat(entitat));
 		Consulta conslt = Consulta.getBuilder(
 						idPeticion,
 						solicitud.getFuncionariNom(),
@@ -1106,7 +1118,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
 						System.currentTimeMillis() - t0,
 						"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-						(Throwable)null);
+						(Throwable)null,
+						IntegracioHelper.codiEntitat(entitat));
 			} else {
 				integracioHelper.addAccioOk(
 						idPeticion,
@@ -1114,7 +1127,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						accioDescripcio,
 						accioParams,
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
-						System.currentTimeMillis() - t0);
+						System.currentTimeMillis() - t0,
+						IntegracioHelper.codiEntitat(entitat));
 			}
 		} catch (ConsultaScspException ex) {
 			log.error("(enviament) Error enviant consulta via recobriment (idPeticion=" + idPeticion + ")", ex);
@@ -1167,7 +1181,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					accioDescripcio,
 					accioParams,
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
-					System.currentTimeMillis() - t0);
+					System.currentTimeMillis() - t0,
+					IntegracioHelper.codiEntitat(consulta.getEntitat()));
 			ConsultaDto resposta = dtoMappingHelper.getMapperFacade().map(
 					consulta,
 					ConsultaDto.class);
@@ -1189,7 +1204,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0,
 					errorDescripcio,
-					ex);
+					ex,
+					IntegracioHelper.codiEntitat(consulta.getEntitat()));
 			throw new ConsultaScspEstatException(idPeticion, ex);
 		}
 	}
@@ -1313,7 +1329,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
 						System.currentTimeMillis() - t0,
 						"[" + resultat.getErrorCodi() + "] " + resultat.getErrorDescripcio(),
-						(Throwable)null);
+						(Throwable)null,
+						IntegracioHelper.codiEntitat(entitat));
 			} else {
 				integracioHelper.addAccioOk(
 						idPeticion,
@@ -1321,7 +1338,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 						accioDescripcio,
 						accioParams,
 						IntegracioAccioTipusEnumDto.ENVIAMENT,
-						System.currentTimeMillis() - t0);
+						System.currentTimeMillis() - t0,
+						IntegracioHelper.codiEntitat(entitat));
 			}
 			Consulta saved = consultaRepository.save(conslt);
 			LoggerHelper.getInstance().info("Consulta guardada. idPeticio (" + idPeticion + ")", log, LoggerHelper.LoggingTipus.CONS_REC_MULT.name(), serveiCodi);
@@ -3720,7 +3738,8 @@ public class ConsultaServiceImpl implements ConsultaService, ApplicationContextA
 					IntegracioAccioTipusEnumDto.ENVIAMENT,
 					System.currentTimeMillis() - t0,
 					error,
-					ex);
+					ex,
+					IntegracioHelper.codiEntitat(conslt.getEntitat()));
 			ConsultaDto resposta = dtoMappingHelper.getMapperFacade().map(
 					saved,
 					ConsultaDto.class);
