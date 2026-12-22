@@ -59,6 +59,13 @@ public final class FakeScspServer {
 		"http://intermediacion.redsara.es/scsp/esquemas/V3/confirmacionPeticion";
 	/** Hores estimades de resposta de la confirmació generada (0 = es pot recuperar immediatament). */
 	private static final String DEFAULT_ASYNC_TIEMPO_ESTIMADO = "0";
+	/**
+	 * Nombre de SolicitudRespuesta per petició que es contesten amb una ConfirmacionPeticion
+	 * (0002, encara en tramitació) abans de retornar la resposta definitiva (0 = desactivat).
+	 */
+	private static final String DEFAULT_PENDING_POLLS = "0";
+	/** Hores estimades de la primera confirmació "en tramitació"; cada revisió posterior n'hi suma una. */
+	private static final String DEFAULT_PENDING_TIEMPO_ESTIMADO = "24";
 
 	private FakeScspServer() {
 	}
@@ -108,6 +115,8 @@ public final class FakeScspServer {
 		sb.append(" Altres:\n");
 		sb.append("   Estat:  curl ").append(baseUrl).append("/__fake-scsp\n");
 		sb.append("   Ajuda:  curl ").append(baseUrl).append("/__fake-scsp/ajuda\n");
+		sb.append("   Revisions pendents: -Dfake.scsp.pendingPolls=N [-Dfake.scsp.pendingTiempoEstimado=H] ->"
+			+ " les N primeres SolicitudRespuesta tornen 0002 amb un TER nou (H, H+1...)\n");
 		sb.append("   Error simulat: titular amb document '")
 			.append(System.getProperty("fake.scsp.errorTriggerDoc", DEFAULT_ERROR_TRIGGER_DOC))
 			.append("' -> CodigoEstado ").append(ERROR_CODIGO_ESTADO).append('\n');
@@ -202,6 +211,8 @@ public final class FakeScspServer {
 		private final ExampleCatalog catalog;
 		private final SoapResponseSigner signer;
 		private final String help;
+		private final Map<String, Integer> pendingPollsByPeticion =
+			new java.util.concurrent.ConcurrentHashMap<String, Integer>();
 
 		private FakeScspHandler(ExampleCatalog catalog, String help) {
 			this.catalog = catalog;
@@ -272,6 +283,10 @@ public final class FakeScspServer {
 
 		private String resolveResponse(HttpExchange exchange, SoapEnvelopeInfo requestInfo, ServiceExamples service) {
 			if ("SolicitudRespuesta".equals(requestInfo.getBodyRoot())) {
+				String pending = buildPendingConfirmationIfRequested(requestInfo);
+				if (pending != null) {
+					return pending;
+				}
 				if (containsEncryptedData(service.getAsyncResponse()) && service.getSyncResponse() != null) {
 					System.out.println("[FAKE-SCSP] Resposta asincrona xifrada detectada; s'utilitza la resposta sincrona com a base"
 						+ " servei=" + requestInfo.getServiceCode());
@@ -319,7 +334,36 @@ public final class FakeScspServer {
 		 * resposta (hores) es pot canviar amb {@code -Dfake.scsp.asyncTiempoEstimado}.
 		 */
 		private String buildAsyncConfirmation(SoapEnvelopeInfo requestInfo) {
-			String tiempoEstimado = System.getProperty("fake.scsp.asyncTiempoEstimado", DEFAULT_ASYNC_TIEMPO_ESTIMADO);
+			return buildAsyncConfirmation(requestInfo,
+				System.getProperty("fake.scsp.asyncTiempoEstimado", DEFAULT_ASYNC_TIEMPO_ESTIMADO));
+		}
+
+		/**
+		 * Simula un cedent que encara no té la resposta: les primeres
+		 * {@code -Dfake.scsp.pendingPolls} SolicitudRespuesta de cada petició es
+		 * contesten amb una ConfirmacionPeticion (0002) amb un nou temps estimat
+		 * de resposta ({@code -Dfake.scsp.pendingTiempoEstimado} hores, +1 per
+		 * cada revisió), de manera que el TER canvia a cada revisió.
+		 */
+		private String buildPendingConfirmationIfRequested(SoapEnvelopeInfo requestInfo) {
+			int pendingPolls = Integer.parseInt(System.getProperty("fake.scsp.pendingPolls", DEFAULT_PENDING_POLLS));
+			String idPeticion = requestInfo.getIdPeticion();
+			if (pendingPolls <= 0 || idPeticion == null) {
+				return null;
+			}
+			int done = pendingPollsByPeticion.merge(idPeticion, 1, Integer::sum) - 1;
+			if (done >= pendingPolls) {
+				return null;
+			}
+			int baseHores = Integer.parseInt(
+				System.getProperty("fake.scsp.pendingTiempoEstimado", DEFAULT_PENDING_TIEMPO_ESTIMADO));
+			String tiempoEstimado = String.valueOf(baseHores + done);
+			System.out.println("[FAKE-SCSP] Peticio " + idPeticion + " encara en tramitacio (revisio " + (done + 1)
+				+ "/" + pendingPolls + "); nou TiempoEstimadoRespuesta=" + tiempoEstimado);
+			return buildAsyncConfirmation(requestInfo, tiempoEstimado);
+		}
+
+		private String buildAsyncConfirmation(SoapEnvelopeInfo requestInfo, String tiempoEstimado) {
 			String timeStamp = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX").format(new Date());
 			String numElementos = requestInfo.getNumElementos();
 			if ((numElementos == null || numElementos.trim().length() == 0) && !requestInfo.getIdSolicitudes().isEmpty()) {
@@ -557,6 +601,11 @@ public final class FakeScspServer {
 
 		private void normalizeAsyncResponseStatus(Document document, SoapEnvelopeInfo requestInfo) {
 			if (!"SolicitudRespuesta".equals(requestInfo.getBodyRoot())) {
+				return;
+			}
+			Element bodyChild = firstElementChild(findFirstByLocalName(document.getDocumentElement(), "Body"));
+			if (bodyChild != null && "ConfirmacionPeticion".equals(bodyChild.getLocalName())) {
+				// Confirmació "en tramitació" simulada: es manté l'estat 0002 i el seu TER.
 				return;
 			}
 			updateFirstElementByLocalName(document.getDocumentElement(), "CodigoEstado", "0003");

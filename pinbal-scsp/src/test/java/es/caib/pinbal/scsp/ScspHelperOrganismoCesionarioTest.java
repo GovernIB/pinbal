@@ -122,6 +122,36 @@ public class ScspHelperOrganismoCesionarioTest {
     }
 
     @Test
+    public void actualitzarServiciosActivosAssignaLaClauATotsElsRegistresDuplicatsDelServei() {
+        OrganismoCesionario organisme = organisme("B123");
+        ambOrganismeExistent(organisme);
+        Servicio servei = servei("SERV-ACTIU");
+        ClavePrivada clauServei = new ClavePrivada();
+        servei.setClaveFirma(clauServei);
+
+        ClavePrivada clauAntiga = new ClavePrivada();
+        ServicioOrganismoCesionario existent1 = new ServicioOrganismoCesionario();
+        existent1.setServicio(servei);
+        existent1.setId(1);
+        existent1.setClavePrivada(clauAntiga);
+        ServicioOrganismoCesionario existent2 = new ServicioOrganismoCesionario();
+        existent2.setServicio(servei);
+        existent2.setId(2);
+        existent2.setClavePrivada(clauAntiga);
+        when(servicioOrganismoCesionarioDao.selectHistorico(organisme)).thenReturn(new ArrayList<>(List.of(existent1, existent2)));
+        when(servicioDao.select("SERV-ACTIU")).thenReturn(servei);
+
+        Set<String> actius = new HashSet<>();
+        actius.add("SERV-ACTIU");
+        scspHelper.actualitzarServiciosActivosOrganismoCesionario("B123", actius, null);
+
+        verify(pinbalDao).saveOrUpdate(existent1);
+        verify(pinbalDao).saveOrUpdate(existent2);
+        assertSame(clauServei, existent1.getClavePrivada());
+        assertSame(clauServei, existent2.getClavePrivada());
+    }
+
+    @Test
     public void actualitzarServiciosActivosCreaUnNouServicioOrganismoPerCadaServeiActiuNou() {
         OrganismoCesionario organisme = organisme("B123");
         ambOrganismeExistent(organisme);
@@ -135,7 +165,7 @@ public class ScspHelperOrganismoCesionarioTest {
 
         org.mockito.ArgumentCaptor<ServicioOrganismoCesionario> captor =
                 org.mockito.ArgumentCaptor.forClass(ServicioOrganismoCesionario.class);
-        verify(pinbalDao).save(captor.capture());
+        verify(pinbalDao).saveOrUpdate(captor.capture());
         assertEquals("SERV-NOU", captor.getValue().getServicio().getCodCertificado());
         assertFalse(captor.getValue().isBloqueado());
     }
@@ -151,7 +181,7 @@ public class ScspHelperOrganismoCesionarioTest {
         actius.add("SERV-NO-EXISTEIX");
         scspHelper.actualitzarServiciosActivosOrganismoCesionario("B123", actius, null);
 
-        verify(pinbalDao, never()).save(any());
+        verify(pinbalDao, never()).saveOrUpdate(any());
     }
 
     // ------------------------- actualitzarServeiOrganismoCesionario -------------------------
@@ -159,14 +189,14 @@ public class ScspHelperOrganismoCesionarioTest {
     @Test
     public void actualitzarServeiOrganismoCesionarioAmbServeiNullNoFaRes() {
         scspHelper.actualitzarServeiOrganismoCesionario("B123", null, null);
-        verify(pinbalDao, never()).save(any());
+        verify(pinbalDao, never()).saveOrUpdate(any());
     }
 
     @Test
     public void actualitzarServeiOrganismoCesionarioAmbServeiInexistentNoFaRes() {
         when(servicioDao.select("NO-EXISTEIX")).thenReturn(null);
         scspHelper.actualitzarServeiOrganismoCesionario("B123", "NO-EXISTEIX", null);
-        verify(pinbalDao, never()).save(any());
+        verify(pinbalDao, never()).saveOrUpdate(any());
     }
 
     @Test
@@ -181,7 +211,7 @@ public class ScspHelperOrganismoCesionarioTest {
 
         org.mockito.ArgumentCaptor<ServicioOrganismoCesionario> captor =
                 org.mockito.ArgumentCaptor.forClass(ServicioOrganismoCesionario.class);
-        verify(pinbalDao).save(captor.capture());
+        verify(pinbalDao).saveOrUpdate(captor.capture());
         assertEquals("SERV1", captor.getValue().getServicio().getCodCertificado());
     }
 
@@ -202,8 +232,58 @@ public class ScspHelperOrganismoCesionarioTest {
 
         scspHelper.actualitzarServeiOrganismoCesionario("B123", "SERV1", "aliesEntitat");
 
-        verify(pinbalDao).save(existent);
+        verify(pinbalDao).saveOrUpdate(existent);
         assertSame(clau, existent.getClavePrivada());
+    }
+
+    @Test
+    public void actualitzarServeiOrganismoCesionarioAssignaLaClauATotsElsRegistresDuplicats() {
+        // HandlerAliasSelector signa amb la primera clau vàlida de tots els registres actius:
+        // si un duplicat conservàs la clau anterior, aquesta es continuaria fent servir.
+        Servicio servei = servei("SERV1");
+        ClavePrivada clauNova = new ClavePrivada();
+        clauNova.setAlias("clauNova");
+        servei.setClaveFirma(clauNova);
+        when(servicioDao.select("SERV1")).thenReturn(servei);
+        OrganismoCesionario organisme = organisme("B123");
+        ambOrganismeExistent(organisme);
+
+        ClavePrivada clauAntiga = new ClavePrivada();
+        ServicioOrganismoCesionario existent1 = new ServicioOrganismoCesionario();
+        existent1.setServicio(servei);
+        existent1.setId(1);
+        existent1.setClavePrivada(clauAntiga);
+        ServicioOrganismoCesionario existent2 = new ServicioOrganismoCesionario();
+        existent2.setServicio(servei);
+        existent2.setId(2);
+        existent2.setClavePrivada(clauAntiga);
+        when(servicioOrganismoCesionarioDao.select(servei, organisme)).thenReturn(new ArrayList<>(List.of(existent1, existent2)));
+
+        scspHelper.actualitzarServeiOrganismoCesionario("B123", "SERV1", null);
+
+        verify(pinbalDao).saveOrUpdate(existent1);
+        verify(pinbalDao).saveOrUpdate(existent2);
+        assertSame(clauNova, existent1.getClavePrivada());
+        assertSame(clauNova, existent2.getClavePrivada());
+    }
+
+    @Test
+    public void actualitzarServeiOrganismoCesionarioSenseClauNoModificaElsRegistresExistents() {
+        Servicio servei = servei("SERV1");
+        when(servicioDao.select("SERV1")).thenReturn(servei);
+        OrganismoCesionario organisme = organisme("B123");
+        ambOrganismeExistent(organisme);
+
+        ClavePrivada clauActual = new ClavePrivada();
+        ServicioOrganismoCesionario existent = new ServicioOrganismoCesionario();
+        existent.setServicio(servei);
+        existent.setClavePrivada(clauActual);
+        when(servicioOrganismoCesionarioDao.select(servei, organisme)).thenReturn(new ArrayList<>(List.of(existent)));
+
+        scspHelper.actualitzarServeiOrganismoCesionario("B123", "SERV1", null);
+
+        verify(pinbalDao, never()).saveOrUpdate(any());
+        assertSame(clauActual, existent.getClavePrivada());
     }
 
     // ------------------------- assignarDefaultCertificatAServei -------------------------
@@ -258,7 +338,7 @@ public class ScspHelperOrganismoCesionarioTest {
 
         org.mockito.ArgumentCaptor<ServicioOrganismoCesionario> captor =
                 org.mockito.ArgumentCaptor.forClass(ServicioOrganismoCesionario.class);
-        verify(pinbalDao).save(captor.capture());
+        verify(pinbalDao).saveOrUpdate(captor.capture());
         assertSame(claveFirma, captor.getValue().getClavePrivada());
     }
 
@@ -277,7 +357,7 @@ public class ScspHelperOrganismoCesionarioTest {
 
         scspHelper.assignarDefaultCertificatAServei("B123", "SERV1");
 
-        verify(pinbalDao).save(existent);
+        verify(pinbalDao).saveOrUpdate(existent);
         assertSame(claveFirma, existent.getClavePrivada());
     }
 
@@ -324,7 +404,7 @@ public class ScspHelperOrganismoCesionarioTest {
 
         org.mockito.ArgumentCaptor<ServicioOrganismoCesionario> captor =
                 org.mockito.ArgumentCaptor.forClass(ServicioOrganismoCesionario.class);
-        verify(pinbalDao).save(captor.capture());
+        verify(pinbalDao).saveOrUpdate(captor.capture());
         assertSame(clau, captor.getValue().getClavePrivada());
     }
 
