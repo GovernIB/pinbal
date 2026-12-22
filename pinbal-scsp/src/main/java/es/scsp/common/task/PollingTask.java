@@ -138,7 +138,7 @@ import java.util.TimerTask;
     public void processarPeticio(String idPeticion) throws Exception {
         PeticionRespuesta peticionRespuesta = peticionRespuestaDao.select(idPeticion);
         if (peticionRespuesta == null) {
-            throw new ScspException("0234", "No s'ha trobat la petició: " + idPeticion);
+            throw new ScspException("No s'ha trobat la petició: " + idPeticion, "0234");
         }
         processarPeticio(peticionRespuesta, true);
     }

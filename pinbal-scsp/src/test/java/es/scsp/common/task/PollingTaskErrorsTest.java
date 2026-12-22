@@ -233,6 +233,20 @@ public class PollingTaskErrorsTest {
     }
 
     @Test
+    public void recuperacioManualDUnaPeticioInexistent_retornaElCodi0234() throws Exception {
+        when(peticionRespuestaDao.select("NO_EXISTEIX")).thenReturn(null);
+
+        try {
+            pollingTask.processarPeticio("NO_EXISTEIX");
+            fail("S'esperava una ScspException");
+        } catch (ScspException ex) {
+            assertEquals("0234", ex.getScspCode());
+            assertEquals("No s'ha trobat la petició: NO_EXISTEIX", ex.getMessage());
+        }
+        verify(clienteUnico, never()).realizaSolicitudRespuesta(any(SolicitudRespuesta.class));
+    }
+
+    @Test
     public void limitaLaMidaDelMissatgeDError() {
         StringBuilder llarg = new StringBuilder();
         for (int i = 0; i < 5000; i++) {
