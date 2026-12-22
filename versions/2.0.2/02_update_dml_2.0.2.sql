@@ -46,4 +46,13 @@ INSERT INTO pbl_config (key, value, description_key, group_code, position, sourc
 	  FROM core_servicio
 	 WHERE NOT EXISTS (SELECT 1 FROM pbl_config c WHERE c.key = 'es.caib.pinbal.log.servei.' || core_servicio.codcertificado);
 
+
+-- Límit de dies per tornar a consultar les peticions asíncrones que fallen en el sondeig. Passat aquest
+-- temps des de la petició, si el sondeig torna a fallar, la petició passa a error (0502). Es pot
+-- modificar des de la pantalla de paràmetres SCSP. Si no existeix, s'apliquen 3 dies.
+INSERT INTO core_parametro_configuracion (nombre, valor, descripcion)
+	SELECT 'task.polling.dies.maxim', '3', 'Dias desde la peticion a partir de los cuales una peticion asincrona cuyo sondeo falla pasa a error (0502) y no se vuelve a consultar'
+	  FROM dual
+	 WHERE NOT EXISTS (SELECT 1 FROM core_parametro_configuracion WHERE nombre = 'task.polling.dies.maxim');
+
 COMMIT;

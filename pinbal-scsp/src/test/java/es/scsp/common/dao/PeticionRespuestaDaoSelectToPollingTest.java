@@ -139,7 +139,7 @@ public class PeticionRespuestaDaoSelectToPollingTest {
         crearPeticio("FUTURA", "0002", new Date(ara + HORA), new Date(ara - 4 * HORA));
         crearPeticio("TRAMITADA", "0003", null, new Date(ara - 5 * HORA));
 
-        List<PeticionRespuesta> seleccionades = dao.selectToPolling("0002", new Date(ara), 10);
+        List<PeticionRespuesta> seleccionades = dao.selectToPolling("0002", new Date(ara), 10, null, null);
 
         assertEquals(
                 java.util.Arrays.asList("SENSE_TER", "VENCUDA"),
@@ -151,7 +151,63 @@ public class PeticionRespuestaDaoSelectToPollingTest {
         assertEquals("0003", estat("TRAMITADA"));
     }
 
+    @Test
+    public void recuperaLesPeticionsAbandonadesEnSondeig() throws Exception {
+        long ara = System.currentTimeMillis();
+        long limit = PeticionRespuestaDao.TEMPS_MAXIM_SONDEIG_MS;
+        crearPeticio("ABANDONADA", "0004", new Date(ara - 5 * HORA), new Date(ara - 6 * HORA), new Date(ara - limit - HORA));
+        crearPeticio("SENSE_DATA_SONDEIG", "0004", new Date(ara - 5 * HORA), new Date(ara - 7 * HORA), null);
+        crearPeticio("EN_SONDEIG", "0004", new Date(ara - 5 * HORA), new Date(ara - 8 * HORA), new Date(ara - HORA));
+
+        List<PeticionRespuesta> seleccionades = dao.selectToPolling("0002", new Date(ara), 10, null, null);
+
+        assertEquals(
+                java.util.Arrays.asList("ABANDONADA", "SENSE_DATA_SONDEIG"),
+                seleccionades.stream().map(PeticionRespuesta::getIdPeticion).sorted().collect(Collectors.toList()));
+        assertEquals(ara, carregar("ABANDONADA").getFechaUltimoSondeo().getTime());
+        assertEquals(ara, carregar("SENSE_DATA_SONDEIG").getFechaUltimoSondeo().getTime());
+        // La que s'està consultant ara mateix no es toca
+        assertEquals("0004", estat("EN_SONDEIG"));
+        assertEquals(ara - HORA, carregar("EN_SONDEIG").getFechaUltimoSondeo().getTime());
+    }
+
+    @Test
+    public void lesPeticionsAbandonadesMesAntiguesQueElLimitPassenAError() throws Exception {
+        long ara = System.currentTimeMillis();
+        long limit = PeticionRespuestaDao.TEMPS_MAXIM_SONDEIG_MS;
+        crearPeticio("ANTIGA", "0004", new Date(ara - 5 * HORA), new Date(ara - 4 * 24 * HORA), new Date(ara - limit - HORA));
+        crearPeticio("RECENT", "0004", new Date(ara - 5 * HORA), new Date(ara - 2 * 24 * HORA), new Date(ara - limit - HORA));
+        crearPeticio("ANTIGA_EN_SONDEIG", "0004", new Date(ara - 5 * HORA), new Date(ara - 4 * 24 * HORA), new Date(ara - HORA));
+
+        List<PeticionRespuesta> seleccionades = dao.selectToPolling(
+                "0002", new Date(ara), 10, new Date(ara - 3 * 24 * HORA), "temps maxim superat");
+
+        assertEquals(
+                java.util.Arrays.asList("RECENT"),
+                seleccionades.stream().map(PeticionRespuesta::getIdPeticion).collect(Collectors.toList()));
+        PeticionRespuesta antiga = carregar("ANTIGA");
+        assertEquals("0502", antiga.getEstado());
+        assertEquals("temps maxim superat", antiga.getError());
+        assertEquals(null, antiga.getTer());
+        // La que s'està consultant ara mateix no es toca, encara que sigui antiga
+        assertEquals("0004", estat("ANTIGA_EN_SONDEIG"));
+    }
+
+    @Test
+    public void actualitzaLaDataDelDarrerSondeig() {
+        long ara = System.currentTimeMillis();
+        crearPeticio("PETICIO", "0004", new Date(ara - HORA), new Date(ara - 2 * HORA), null);
+
+        dao.updateFechaUltimoSondeo("PETICIO", new Date(ara));
+
+        assertEquals(ara, carregar("PETICIO").getFechaUltimoSondeo().getTime());
+    }
+
     private void crearPeticio(String idPeticion, String estat, Date ter, Date dataPeticio) {
+        crearPeticio(idPeticion, estat, ter, dataPeticio, null);
+    }
+
+    private void crearPeticio(String idPeticion, String estat, Date ter, Date dataPeticio, Date dataSondeig) {
         Session session = sessionFactory.openSession();
         Transaction tx = session.beginTransaction();
         try {
@@ -164,6 +220,7 @@ public class PeticionRespuestaDaoSelectToPollingTest {
             peticio.setNumeroEnvios(1);
             peticio.setNumeroTransmisiones(1);
             peticio.setTransmisionSincrona(0);
+            peticio.setFechaUltimoSondeo(dataSondeig);
             session.save(peticio);
             tx.commit();
         } finally {
@@ -172,9 +229,13 @@ public class PeticionRespuestaDaoSelectToPollingTest {
     }
 
     private String estat(String idPeticion) {
+        return carregar(idPeticion).getEstado();
+    }
+
+    private PeticionRespuesta carregar(String idPeticion) {
         Session session = sessionFactory.openSession();
         try {
-            return session.get(PeticionRespuesta.class, idPeticion).getEstado();
+            return session.get(PeticionRespuesta.class, idPeticion);
         } finally {
             session.close();
         }

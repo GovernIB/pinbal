@@ -10,6 +10,8 @@
 -- #344 i #367: propietats i grups de configuració
 DELETE FROM pbl_config WHERE group_code IN ('GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
 DELETE FROM pbl_config_group WHERE code IN ('GENERAL_LIMIT_CONSULTA_RECOBRIMENT', 'LOGS_PLUGIN', 'LOGS_SERVEI');
+-- Límit de dies del sondeig de peticions asíncrones
+DELETE FROM core_parametro_configuracion WHERE nombre = 'task.polling.dies.maxim';
 COMMIT;
 
 -- #368 Registre d'aplicacions client

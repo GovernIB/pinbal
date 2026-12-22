@@ -68,6 +68,20 @@ import java.util.TimerTask;
     @Autowired                                                                                                          /* MOD PBL */
     private ServeiDao serveiDao;                                                                                        /* MOD PBL */
 
+    /* MOD PBL - Inici */
+    /** Temps d'espera abans de tornar a consultar una petició que ha fallat per un error no previst. */
+    static final long TEMPS_REINTENT_ERROR_MS = 60 * 60 * 1000L;
+    /** Mida màxima del missatge d'error desat (la columna és VARCHAR2(4000) en bytes). */
+    static final int MIDA_MAXIMA_ERROR = 1000;
+    /**
+     * Paràmetre (core_parametro_configuracion) amb els dies des de la data de la petició a partir dels quals,
+     * si el sondeig falla, la petició passa a error (0502) i no es torna a consultar.
+     */
+    static final String PARAM_DIES_MAXIM = "task.polling.dies.maxim";
+    static final int DIES_MAXIM_PER_DEFECTE = 3;
+    static final long DIA_MS = 24 * 60 * 60 * 1000L;
+    /* MOD PBL - Fi */
+
     private final TransactionTemplate transactionTemplate;                                                              /* MOD PBL */
     @Autowired                                                                                                          /* MOD PBL */
     public PollingTask(PlatformTransactionManager transactionManager) {                                                 /* MOD PBL */
@@ -83,12 +97,16 @@ import java.util.TimerTask;
 				log.debug("Iniciando ciclo de procesamiento de solicitudes pendientes.");
 				List<PeticionRespuesta> peticiones;
                 final int sizeCiclo = this.sizeCiclo();                                                                 /* MOD PBL */
+                final int diesMaxim = this.diesMaxim();                                                                 /* MOD PBL */
                 peticiones = transactionTemplate.execute(status -> {                                    /* MOD PBL */
                     try {
+                        Date ara = Calendar.getInstance().getTime();                                                    /* MOD PBL */
                         return peticionRespuestaDao.selectToPolling(
                                 "0002",
-                                Calendar.getInstance().getTime(),
-                                sizeCiclo);                                                                             /* MOD PBL */
+                                ara,
+                                sizeCiclo,                                                                              /* MOD PBL */
+                                new Date(ara.getTime() - diesMaxim * DIA_MS),                                           /* MOD PBL */
+                                missatgeTempsMaximSuperat(diesMaxim, "la consulta s'ha interromput"));                 /* MOD PBL */
                     } catch (ScspException ex) {
                         throw new RuntimeException("Ha ocurrido un error mientras se recuperaba de base de datos la lista de peticiones asincronas pendientes de ser consultadas.", ex);
                     }
@@ -130,6 +148,7 @@ import java.util.TimerTask;
             final boolean propagarErrors) throws Exception {
         final String idPeticion = peticionRespuesta.getIdPeticion();
         log.debug(String.format("Iniciando consulta asincrona de la peticion %s.", idPeticion ));
+        marcarSondeig(idPeticion);
         final SolicitudRespuesta solicitud = new SolicitudRespuesta();
         try {
             Servicio servicio = getServicio(peticionRespuesta);
@@ -158,6 +177,8 @@ import java.util.TimerTask;
             if (propagarErrors) {
                 throw e;
             }
+            // Sense la sol·licitud completa no es pot consultar el cedent
+            return;
         }
         final Exception[] executionError = new Exception[1];
         try {
@@ -181,10 +202,34 @@ import java.util.TimerTask;
                 throw (Exception) ex.getCause();
             }
             throw ex;
+        } catch (RuntimeException ex) {
+            // Errors fora de la consulta al cedent (p.ex. en confirmar la transacció): sense desar l'estat
+            // d'error, la petició es quedaria en sondeig (0004)
+            log.error(String.format("Ha ocurrido un error al finalizar la consulta asincrona de la peticion %s.", idPeticion), ex);
+            handleErrorPeticion(peticionRespuesta, ex);
+            if (propagarErrors) {
+                throw ex;
+            }
+            return;
         }
         if (executionError[0] != null) {
             handleErrorPeticion(peticionRespuesta, executionError[0]);
         }
+    }
+
+    private void marcarSondeig(String idPeticion) {
+        try {
+            peticionRespuestaDao.updateFechaUltimoSondeo(idPeticion, new Date());
+        } catch (Exception ex) {
+            log.warn(String.format("No se ha podido actualizar la fecha de ultimo sondeo de la peticion %s.", idPeticion), ex);
+        }
+    }
+
+    static String limitarError(String error) {
+        if (error == null || error.length() <= MIDA_MAXIMA_ERROR) {
+            return error;
+        }
+        return error.substring(0, MIDA_MAXIMA_ERROR);
     }
 
     private static class PollingTaskException extends RuntimeException {
@@ -259,6 +304,53 @@ import java.util.TimerTask;
         }
     }
 
+    /* MOD PBL - Inici */
+    int diesMaxim() {
+        ParametroConfiguracion param = transactionTemplate.execute(status ->
+                parametroConfiguracionDao.select(PARAM_DIES_MAXIM)
+        );
+        if (param == null || param.getValor() == null || param.getValor().trim().isEmpty()) {
+            return DIES_MAXIM_PER_DEFECTE;
+        }
+        try {
+            int dies = Integer.parseInt(param.getValor().trim());
+            if (dies > 0) {
+                return dies;
+            }
+        } catch (NumberFormatException ignored) {
+            // Es fa servir el valor per defecte
+        }
+        log.error(String.format("El parametro %s no es un valor correcto %s. Se utiliza el valor por defecto %d",
+                PARAM_DIES_MAXIM, param.getValor(), DIES_MAXIM_PER_DEFECTE));
+        return DIES_MAXIM_PER_DEFECTE;
+    }
+
+    static String missatgeTempsMaximSuperat(int diesMaxim, String darrerError) {
+        return limitarError(String.format(
+                "Superado el tiempo maximo de sondeo (%d dias desde la peticion). Ultimo error: %s",
+                diesMaxim, darrerError));
+    }
+
+    /**
+     * Si després d'un error la petició s'hauria de tornar a consultar (0002) però ja fa més dies dels
+     * configurats que es va fer, passa a error de sistema (0502) i no es torna a consultar més.
+     */
+    private void aplicarTempsMaxim(PeticionRespuesta peticio, Exception e) {
+        if (!"0002".equals(peticio.getEstado()) || peticio.getFechaPeticion() == null) {
+            return;
+        }
+        int diesMaxim = diesMaxim();
+        if (peticio.getFechaPeticion().getTime() >= System.currentTimeMillis() - diesMaxim * DIA_MS) {
+            return;
+        }
+        log.warn(String.format("La peticion %s supera el tiempo maximo de sondeo (%d dias). Se marca como erronea.",
+                peticio.getIdPeticion(), diesMaxim));
+        peticio.setEstado("0502");
+        peticio.setError(missatgeTempsMaximSuperat(diesMaxim, String.valueOf(e)));
+        peticio.setTer(null);
+    }
+    /* MOD PBL - Fi */
+
     private void handleErrorPeticion(PeticionRespuesta peticionRespuesta, Exception e) {
         log.error("=========================================================");
         log.error("Error al procesar la peticion asincrona");
@@ -275,16 +367,21 @@ import java.util.TimerTask;
                 if (se.getScspCode().equals("0002")) {
                     log.warn("La excepción recibida posee estado 0002, implica un error en comunicaciones y reseteo posterior de estado.");
                 } else {
-                    peticionRespuestaaux.setError(se.getMessage());
+                    peticionRespuestaaux.setError(limitarError(se.getMessage()));                               /* MOD PBL */
                 }
 
                 peticionRespuestaaux.setEstado(se.getScspCode());
             } else {
-                peticionRespuestaaux.setError("0502");
+                // MOD PBL: abans només es desava "0502" com a error i la petició es quedava en sondeig (0004)
+                // per sempre. Ara es torna a posar en procés per tornar-la a consultar d'aquí a una estona.
+                peticionRespuestaaux.setError(limitarError("0502 Error de sistema: " + e));                     /* MOD PBL */
+                peticionRespuestaaux.setEstado("0002");                                                         /* MOD PBL */
+                peticionRespuestaaux.setTer(new Date(System.currentTimeMillis() + TEMPS_REINTENT_ERROR_MS));    /* MOD PBL */
             }
+            aplicarTempsMaxim(peticionRespuestaaux, e);                                                         /* MOD PBL */
 
             this.peticionRespuestaDao.save(peticionRespuestaaux);
-        } catch (ScspException ex) {
+        } catch (Exception ex) {                                                                                        /* MOD PBL: abans només ScspException */
             log.error("=========================================================");
             log.error("Error al actualizar en base de datos el estado de error de la peticion: ");
             log.error(ex);
