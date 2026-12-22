@@ -106,7 +106,9 @@ public class PeticionRespuestaDao extends BaseDao {
         cmutex.list();
         Criteria c = session.createCriteria(PeticionRespuesta.class);
         c.add(Restrictions.like("estado", estado));
-        c.add(Restrictions.lt("ter", date));
+        // MOD PBL: també les peticions sense TER. Abans de corregir AlmacenarMensajeAbstract, una resposta
+        // "en procés" sense TER el deixava a null i la petició no es tornava a consultar mai.
+        c.add(Restrictions.or(Restrictions.lt("ter", date), Restrictions.isNull("ter")));          /* MOD PBL */
         c.addOrder(Order.asc("fechaUltimoSondeo"));
         c.addOrder(Order.asc("fechaPeticion"));
         c.setMaxResults(numeroPeticiones);

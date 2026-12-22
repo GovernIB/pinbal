@@ -171,6 +171,7 @@ public abstract class AlmacenarMensajeAbstract extends ScspClientHandler {
 		} else {
 			String codigoEstado = "";
 			int ter = 0;
+			boolean terInformat = false;																	/* MOD PBL */
 			boolean codigoEstadoAsignado = false;
 			if (respuesta.getAtributos() != null && respuesta.getAtributos().getEstado() != null) {
 				codigoEstado = respuesta.getAtributos().getEstado().getCodigoEstado();
@@ -186,6 +187,7 @@ public abstract class AlmacenarMensajeAbstract extends ScspClientHandler {
 
 				if (respuesta.getAtributos().getEstado().getTiempoEstimadoRespuesta() != null) {
 					ter = respuesta.getAtributos().getEstado().getTiempoEstimadoRespuesta();
+					terInformat = true;																		/* MOD PBL */
 				}
 
 				entity.setError(respuesta.getAtributos().getEstado().getLiteralError());
@@ -195,6 +197,7 @@ public abstract class AlmacenarMensajeAbstract extends ScspClientHandler {
 				LOG.warn("La respuesta no contiene el nodo atributos.");
 				codigoEstado = "0003";
 				ter = 24;
+				terInformat = true;																			/* MOD PBL */
 			}
 
 			entity.setEstado(codigoEstado);
@@ -206,12 +209,7 @@ public abstract class AlmacenarMensajeAbstract extends ScspClientHandler {
 					entity.setEstado("0002");
 				}
 
-				if (ter > 0) {
-					long tiempoRespuesta = (long) (ter * 3600000) + System.currentTimeMillis();
-					entity.setTer(new Timestamp(tiempoRespuesta));
-				} else {
-					entity.setTer((Date) null);
-				}
+				entity.setTer(calcularTerRespostaPendent(entity.getEstado(), ter, terInformat, System.currentTimeMillis()));	/* MOD PBL */
 			}
 
 			dbPeticion.save(entity);
@@ -257,6 +255,34 @@ public abstract class AlmacenarMensajeAbstract extends ScspClientHandler {
 		}
 	}
 
+	/* MOD PBL - Inici */
+	/** Hores d'espera si el cedent no informa el TER: les mateixes que fa servir manageConfirmacion. */
+	static final int TER_PER_DEFECTE_HORES = 24;
+
+	/**
+	 * TER d'una resposta sense transmissions (la petició encara no està resolta). La llibreria original
+	 * deixava el TER a null si el cedent no l'informava, i el PollingTask (que selecciona les peticions
+	 * amb ter < ara) ja no la tornava a consultar mai. Ara:
+	 * <ul>
+	 * <li>amb TER informat més gran que 0: ara + TER hores;</li>
+	 * <li>en estat 0002 (en procés) amb TER 0: ara, per tornar-la a consultar en el cicle següent;</li>
+	 * <li>en estat 0002 sense TER: ara + 24 hores, com en la confirmació de la petició;</li>
+	 * <li>en qualsevol altre estat sense TER: null (no s'ha de tornar a consultar).</li>
+	 * </ul>
+	 * Les hores es multipliquen en long: amb int, un TER de més de 596 hores desbordava i quedava en el passat.
+	 */
+	static Date calcularTerRespostaPendent(String codigoEstado, int ter, boolean terInformat, long ara) {
+		if (ter > 0) {
+			return new Timestamp(ter * 3600000L + ara);
+		}
+		if ("0002".equals(codigoEstado)) {
+			int hores = terInformat ? 0 : TER_PER_DEFECTE_HORES;
+			return new Timestamp(hores * 3600000L + ara);
+		}
+		return null;
+	}
+	/* MOD PBL - Fi */
+
 	protected boolean manageConfirmacion(MessageContext messageCtx, Object objectRequest) throws ScspException {
 		ConfirmacionPeticion confirmacionPeticion = (ConfirmacionPeticion) objectRequest;
 		PeticionRespuestaDao dbPeticion = (PeticionRespuestaDao) this.getBean("peticionRespuestaDao");
@@ -275,7 +301,7 @@ public abstract class AlmacenarMensajeAbstract extends ScspClientHandler {
 					ter = confirmacionPeticion.getAtributos().getEstado().getTiempoEstimadoRespuesta();
 				}
 
-				long tiempoRespuesta = (long) (ter * 3600000) + System.currentTimeMillis();
+				long tiempoRespuesta = ter * 3600000L + System.currentTimeMillis();	/* MOD PBL: long per evitar desbordament */
 				peticion.setTer(new Timestamp(tiempoRespuesta));
 				codigoEstado = confirmacionPeticion.getAtributos().getEstado().getCodigoEstado();
 				peticion.setEstado(confirmacionPeticion.getAtributos().getEstado().getCodigoEstado());
